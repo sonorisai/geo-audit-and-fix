@@ -172,6 +172,8 @@ Two rules, so that a change in the score means a change on the site.
 
 Do this after `GEO-AUDIT-REPORT.md` is written. It is part of every full audit: the audit is not finished until the PDF and the fix file exist. Read `~/.claude/skills/geo-audit/DATA-FORMAT.md` first; it holds the format, the list of finding IDs and a complete example.
 
+**The fix file and the PDF come from these scripts and from nowhere else.** Run each command exactly as it is written here; there is no need to check first that the script exists. If a command is refused, ask the user to allow that same command. If it still cannot run, do not write `GEO-FIX-FILE.md` yourself and do not draw a PDF another way: a file made by hand skips every check and can disagree with the audit. Finish `GEO-AUDIT-REPORT.md` and `GEO-AUDIT-DATA.json`, stop there, and tell the user in one short paragraph which command could not run, that the audit is not finished, and that they can allow it and say "finish the audit".
+
 **Step 1: Put an earlier audit aside.** If `GEO-AUDIT-DATA.json` is already in the folder, this is a repeat audit.
 1. If `GEO-FIX-FILE.md` is there too, save its progress first: `python3 ~/.claude/skills/geo/scripts/build_fix_file.py --read-progress GEO-FIX-FILE.md GEO-AUDIT-DATA.json`
 2. Move both files, and the earlier `GEO-AUDIT-REPORT.md` if you have not already replaced it, into a `history` folder, with the earlier audit's date added to each name, for example `history/GEO-AUDIT-DATA-2026-01-15.json`. Never overwrite a file that is already there: if the name is taken, add `-2`, then `-3`, and so on.

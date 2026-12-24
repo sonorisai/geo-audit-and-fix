@@ -1,0 +1,109 @@
+{
+  "_comment": "Fictional test business. Every name, number and finding here is invented for the renderer tests. There is no logo file on purpose: the cover must still render with the names set in type.",
+  "brand_name": "Example Bakery",
+  "url": "example.com",
+  "date": "2026-01-15",
+  "geo_score": 41,
+  "executive_summary": "Example Bakery has a friendly site that people can read, but AI assistants find little they can quote. The menu lives in images, there is no structured data, and no page names the owner or the opening hours in plain text.",
+  "scores": {
+    "ai_citability": 40,
+    "brand_authority": 30,
+    "content_eeat": 50,
+    "technical": 60,
+    "schema": 20,
+    "platform_optimization": 40
+  },
+  "platforms": {
+    "Google AI Overviews": 45,
+    "ChatGPT Web Search": 38,
+    "Perplexity AI": 35,
+    "Google Gemini": 40,
+    "Bing Copilot": 42
+  },
+  "crawler_access": {
+    "Googlebot": {
+      "status": "Allowed",
+      "platform": "Google Search / AI Overviews",
+      "recommendation": "Allowed by robots.txt. No change needed."
+    },
+    "GPTBot": {
+      "status": "Allowed",
+      "platform": "ChatGPT (training)",
+      "recommendation": "Allowed by robots.txt and served HTTP 200."
+    },
+    "Google-Extended": {
+      "status": "Blocked",
+      "platform": "Gemini (training)",
+      "recommendation": "Blocked by a wildcard rule. Add an explicit Allow line if you want Gemini to learn from the site."
+    },
+    "PerplexityBot": {
+      "status": "Allowed",
+      "platform": "Perplexity AI",
+      "recommendation": "Allowed by robots.txt and served HTTP 200."
+    }
+  },
+  "findings": [
+    {
+      "severity": "critical",
+      "title": "The menu is only an image",
+      "description": "Measured: the menu page carries no text an AI crawler can read. Publish the menu as HTML text."
+    },
+    {
+      "severity": "high",
+      "title": "No structured data on any page",
+      "description": "Measured: 0 of 5 pages carry JSON-LD. Add a LocalBusiness block with hours and address."
+    },
+    {
+      "severity": "medium",
+      "title": "No llms.txt file",
+      "description": "Measured: /llms.txt returns HTTP 404."
+    },
+    {
+      "severity": "pass",
+      "title": "Site is served over HTTPS",
+      "description": "Measured: every page redirects to HTTPS with a valid certificate."
+    }
+  ],
+  "quick_wins": [
+    "Publish the menu as text \u2014 crawlers cannot read the current menu image",
+    "Add a LocalBusiness JSON-LD block \u2014 names the bakery, hours and location for AI answers",
+    "Add an llms.txt file \u2014 a short plain-text guide to the site",
+    "Allow Google-Extended in robots.txt \u2014 the wildcard rule blocks it today",
+    "Add an About page with the owner's name \u2014 gives the site a real author"
+  ],
+  "medium_term": [
+    "Write three short guides on baking topics customers ask about",
+    "Claim and complete the business listing on the main map services"
+  ],
+  "strategic": [
+    "Earn mentions in local food press and community sites"
+  ],
+  "week_plan": {
+    "Week 1: readable to machines": [
+      "Publish the menu as text",
+      "Add LocalBusiness JSON-LD and llms.txt"
+    ],
+    "Week 2: findable": [
+      "Fix the robots.txt rule for Google-Extended",
+      "Submit the sitemap to the search consoles"
+    ],
+    "Week 3: credible": [
+      "Add the About page with the owner's name"
+    ],
+    "Week 4: re-measure": [
+      "Run the audit again and compare"
+    ]
+  },
+  "recommended_fixes": [
+    {
+      "title": "Publish the menu as HTML text",
+      "description": "Replace the menu image with a text list of items and prices, and keep the image as decoration.",
+      "impact": "High"
+    },
+    {
+      "title": "Add LocalBusiness structured data",
+      "description": "One JSON-LD block in the page head with name, address, hours and phone.",
+      "impact": "Medium"
+    }
+  ]
+}

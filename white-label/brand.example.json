@@ -1,7 +1,8 @@
 {
-  "_comment": "Copy to brand.json and edit. Any field you omit keeps its default, so you can override as little as one color. Load it with: from brand_config import load_brand; brand = load_brand('brand.json')",
+  "_comment": "Copy to brand.json and edit. Any field you omit keeps its default, so you can override as little as one color. Load it with: from brand_config import load_brand; brand = load_brand('brand.json'). Optional logo_path: your logo for the top right of the PDF report cover; a relative path is read from this file's folder.",
 
   "name": "Your Agency Inc.",
+  "logo_path": "your-logo.png",
   "cover_tag": "Generative Engine Optimization Audit",
   "website": "youragency.com",
   "phone": "555-123-4567",

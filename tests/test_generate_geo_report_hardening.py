@@ -148,17 +148,20 @@ class TestRequiredKeysWarning(HardeningBase):
     MARK = "REQUIRED KEYS MISSING"
 
     def test_missing_required_keys_warn_once_and_still_render(self):
-        data = {k: self.payload[k] for k in ("brand_name", "url", "date", "geo_score")}
+        # "geo_score" and "scores" are refused when missing (see TestScoreRefusals
+        # and TestCategoryScoresMustBeComplete), so this minimal payload keeps them.
+        data = {k: self.payload[k] for k in ("brand_name", "url", "date", "geo_score", "scores")}
         data["prepared_by"] = BRAND_NAME
         proc, out = self.render(self.write_payload(data))
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(os.path.exists(out))
         self.assertEqual(proc.stderr.count(self.MARK), 1, proc.stderr)
         warn = [l for l in proc.stderr.splitlines() if self.MARK in l][0]
-        for key in ("scores", "platforms", "crawler_access", "executive_summary",
+        for key in ("platforms", "crawler_access", "executive_summary",
                     "findings", "quick_wins"):
             self.assertIn(key, warn)
         self.assertNotIn("brand_name", warn)
+        self.assertNotIn("scores", warn)
 
     def test_complete_payload_does_not_warn(self):
         proc, out = self.render(self.write_payload(self.with_preparer()))
@@ -317,6 +320,69 @@ class TestScoreRefusals(HardeningBase):
                 data["platforms"] = dict(self.payload["platforms"], **{"Example Engine": bad})
                 proc, out = self.render(self.write_payload(data))
                 self.assert_one_error(proc, out, "platforms", "Example Engine")
+
+
+SIX = ("ai_citability", "brand_authority", "content_eeat", "technical", "schema",
+       "platform_optimization")
+
+
+class TestCategoryScoresMustBeComplete(HardeningBase):
+    """A category missing from "scores" used to be drawn as a made-up 0.
+
+    The same goes for a category missing from a non-empty "baseline_scores".
+    An empty or absent "baseline_scores" draws no category comparison at all
+    (measured: one bar per category, no invented baseline), so it still renders.
+    """
+
+    def assert_one_error(self, proc, out, *needles):
+        self.assert_refused(proc, out, *needles)
+        self.assertEqual(len(_error_lines(proc.stderr)), 1, proc.stderr)
+
+    def test_missing_scores_is_refused(self):
+        data = self.with_preparer()
+        del data["scores"]
+        proc, out = self.render(self.write_payload(data))
+        self.assert_one_error(proc, out, '"scores"')
+
+    def test_empty_scores_is_refused(self):
+        proc, out = self.render(self.write_payload(self.with_preparer(scores={})))
+        self.assert_one_error(proc, out, '"scores"', *SIX)
+
+    def test_each_missing_category_is_refused_and_named(self):
+        for cat in SIX:
+            with self.subTest(cat=cat):
+                data = self.with_preparer()
+                data["scores"] = {k: v for k, v in self.payload["scores"].items() if k != cat}
+                proc, out = self.render(self.write_payload(data))
+                self.assert_one_error(proc, out, '"scores"', '"%s"' % cat)
+                line = _error_lines(proc.stderr)[0]
+                for other in SIX:
+                    if other != cat:
+                        self.assertNotIn('"%s"' % other, line)
+
+    def test_partial_baseline_scores_is_refused(self):
+        data = self.with_preparer(baseline_score=30, baseline_label="Spring",
+                                  baseline_scores={"schema": 10})
+        proc, out = self.render(self.write_payload(data))
+        self.assert_one_error(proc, out, '"baseline_scores"', "ai_citability")
+
+    def test_baseline_without_category_scores_still_renders(self):
+        # Positive twin: no category comparison is drawn, so nothing is invented.
+        for value in (None, {}):
+            with self.subTest(baseline_scores=value):
+                data = self.with_preparer(baseline_score=30, baseline_label="Spring")
+                if value is not None:
+                    data["baseline_scores"] = value
+                proc, out = self.render(self.write_payload(data))
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertTrue(os.path.exists(out))
+
+    def test_complete_baseline_scores_render(self):
+        data = self.with_preparer(baseline_score=30, baseline_label="Spring",
+                                  baseline_scores=dict(self.payload["scores"]))
+        proc, out = self.render(self.write_payload(data))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(os.path.exists(out))
 
 
 class TestPlaceholderShapes(HardeningBase):

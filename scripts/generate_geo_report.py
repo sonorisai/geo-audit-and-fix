@@ -387,8 +387,10 @@ class PayloadError(Exception):
     """
 
 
-# Keys the skill documents as required. A payload without them still renders
-# (each has a default), so a missing key is reported once, not refused.
+# Keys the skill documents as required. A payload without most of them still
+# renders (each has a default), so a missing key is reported once, not refused.
+# Two are refused instead, because their default would be a made-up number:
+# "geo_score" and "scores" (see check_payload_types).
 REQUIRED_PAYLOAD_KEYS = ("brand_name", "url", "date", "geo_score", "scores",
                          "platforms", "crawler_access", "executive_summary",
                          "findings", "quick_wins")
@@ -462,17 +464,31 @@ def check_payload_types(data):
     if v is not None:
         _check_score('"baseline_score"', v)
 
-    for key, must_exist in (("scores", True), ("baseline_scores", False)):
+    # A category missing from "scores" (or from a non-empty "baseline_scores")
+    # would be drawn on the breakdown page as a made-up 0, so all six are
+    # required. An empty or absent "baseline_scores" draws no category
+    # comparison at all, so nothing is invented and it is left alone.
+    if not has("scores"):
+        raise PayloadError('ERROR: payload key "scores" is missing; it must hold the six '
+                           'category scores (%s), each a number from 0 to 100. '
+                           'No report was made.' % ", ".join(SCORE_KEYS))
+    for key in ("scores", "baseline_scores"):
         if not has(key):
             continue
         v = data[key]
-        if not must_exist and not v:
+        if key == "baseline_scores" and not v:
             continue
         if not isinstance(v, dict):
             raise _type_error('"%s"' % key, "an object of category scores", v)
+        missing = [cat for cat in SCORE_KEYS if cat not in v]
+        if missing:
+            raise PayloadError('ERROR: payload key "%s" is missing the categor%s %s. Each of the '
+                               'six categories needs a number from 0 to 100; a missing one would '
+                               'be drawn as a made-up 0. No report was made.'
+                               % (key, "y" if len(missing) == 1 else "ies",
+                                  ", ".join('"%s"' % c for c in missing)))
         for cat in SCORE_KEYS:
-            if cat in v:
-                _check_score('"%s" > "%s"' % (key, cat), v[cat])
+            _check_score('"%s" > "%s"' % (key, cat), v[cat])
 
     if has("platforms"):
         v = data["platforms"]

@@ -3,7 +3,7 @@
 > This fork adds:
 >
 > - measurement rules that stop an audit reporting what it did not measure;
-> - a page fetcher that recognises block pages;
+> - changes to the original page fetcher so it recognises block pages;
 > - a PDF report renderer with brand settings;
 > - WordPress guides.
 >

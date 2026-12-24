@@ -239,6 +239,13 @@ one stops the render rather than printing a made-up 0. `true`/`false` is not a
 number. The same check applies to `baseline_score`, every category in `scores`
 and `baseline_scores`, and every value in `platforms`.
 
+**All six category scores are required.** `scores` must hold all six categories.
+A missing `scores`, an empty one, or one missing a category stops the render
+with one line naming what is missing, because a missing category would be drawn
+as a made-up 0. The same applies to `baseline_scores` when it has any entries.
+An empty or absent `baseline_scores` is fine: the breakdown page then draws one
+bar per category and no comparison.
+
 **Any other failure while drawing** (for example unbalanced markup such as an
 unclosed `<b>`) also stops with exit code 2, no PDF and one `ERROR:` line saying
 what failed. Add `--debug` (or set `GEO_REPORT_DEBUG=1`) to see the full error.
@@ -265,7 +272,7 @@ what failed. Add `--debug` (or set `GEO_REPORT_DEBUG=1`) to see the full error.
 | Key | Type | Required | What it draws |
 |---|---|---|---|
 | `geo_score` | integer 0-100 | yes | Cover number, faint background number, band sentence, gauge, stat row. |
-| `scores` | object | yes | One bar per category on page 02. Keys: `ai_citability`, `brand_authority`, `content_eeat`, `technical`, `schema`, `platform_optimization`, each 0-100. Also used to check `geo_score`. |
+| `scores` | object | yes, all six keys | One bar per category on page 02. Keys: `ai_citability`, `brand_authority`, `content_eeat`, `technical`, `schema`, `platform_optimization`, each 0-100. A missing key stops the render. Also used to check `geo_score`. |
 | `platforms` | object `{name: score}` | yes | Page 05 bars and table, one row per entry, in the order given. The key is printed as the label. |
 | `crawler_access` | object `{crawler: {status, platform, recommendation}}` | yes | Page 06 table. A `status` containing "allow" (any case) is green, anything else red. Write "Allowed" or "Blocked"; "Disallowed" contains "allow" and would show green. The crawler name must fit a 108pt column or the render stops. |
 
@@ -300,7 +307,7 @@ whole entry is one bold line.
 | `baseline_score` | integer | Turns on the cover "Up from ..." line and the two-gauge layout with the change between them. |
 | `baseline_label` | string | Name of the earlier period, for example "Nov 2025". Printed on the cover, table header, gauges and bars. Default "Baseline". Keep it short: in the category bars it gets an 80pt gutter and long labels are shrunk and cut. |
 | `current_label` | string | Name of this period. Default "Current". |
-| `baseline_scores` | object (same six keys as `scores`) | Two bars per category, earlier above this period, with the change. |
+| `baseline_scores` | object (same six keys as `scores`) | Two bars per category, earlier above this period, with the change. When it has any entries it needs all six, or the render stops. Leave it out (or empty) to draw one bar per category. |
 | `comparison_stats` | list of `{metric, baseline, current}` | A "Then vs. Now" table on page 01. |
 
 ---

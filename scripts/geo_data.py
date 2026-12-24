@@ -744,6 +744,21 @@ class _Checker:
         elif not is_date(fix.get("status_date")) or not is_text(fix.get("status_note")):
             self.add("%s: a status needs a status_date (YYYY-MM-DD) and a status_note.", where)
 
+    def address_read(self, audit, findings):
+        """A local copy recorded under its public address would make the report
+        say "the live site" about pages nobody looked at there."""
+        url = audit.get("url") if isinstance(audit, dict) else None
+        if not isinstance(url, str) or not _URL.fullmatch(url) or is_local(url):
+            return
+        for finding in findings if isinstance(findings, list) else []:
+            pages = finding.get("pages") if isinstance(finding, dict) else None
+            for page in pages if isinstance(pages, list) else []:
+                if isinstance(page, str) and _URL.fullmatch(page) and is_local(page):
+                    self.add("audit: url is %s, but the findings are about a local copy (%s). "
+                             "url must be the address you read. Name the public address in "
+                             "executive_summary instead.", show(url), show(page))
+                    return
+
 
 def validate(data, check_carried=True):
     """Every problem in the data, as plain sentences. An empty list means sound.
@@ -770,6 +785,7 @@ def validate(data, check_carried=True):
     check.crawlers(data.get("crawler_access"))
     check.report_parts(data)
     check.findings(data.get("findings"))
+    check.address_read(data.get("audit"), data.get("findings"))
     return check.problems
 
 

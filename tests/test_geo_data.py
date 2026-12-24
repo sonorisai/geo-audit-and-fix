@@ -164,6 +164,23 @@ class BadFiles(unittest.TestCase):
                 self.assertEqual(len(problems), 1, problems)
                 self.assertIn(phrase, problems[0])
 
+    def test_a_local_copy_recorded_under_its_public_address_is_refused(self):
+        data = load("sample-audit-data.json")
+        for finding in data["findings"]:
+            finding["pages"] = ["http://127.0.0.1:4173/about"] if finding["pages"] else []
+        problems = geo_data.validate(data)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("the address you read", problems[0])
+        self.assertIn("http://127.0.0.1:4173/about", problems[0])
+        data["audit"]["url"] = "http://127.0.0.1:4173"
+        self.assertEqual(geo_data.validate(data), [])
+
+    def test_pages_written_as_paths_are_not_taken_for_a_local_copy(self):
+        data = load("sample-audit-data.json")
+        for finding in data["findings"]:
+            finding["pages"] = ["/about", "the homepage", "https://www.example.com/x"]
+        self.assertEqual(geo_data.validate(data), [])
+
     def test_unknown_id_suggests_the_nearest_known_one(self):
         data = load("sample-audit-data.json")
         data["findings"][0]["id"] = "TECH-SITE-MAP-MISSING"

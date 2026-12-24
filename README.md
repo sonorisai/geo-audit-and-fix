@@ -64,7 +64,7 @@ When it finishes, the folder holds:
 | | Full audit | Working through the fixes |
 |---|---|---|
 | Claude Code (Sonnet) | 3 to 6 minutes, about $0.60 to $0.90 of usage at API prices | 15 minutes, about $0.60 |
-| Codex | 19 minutes | still being measured |
+| Codex | 19 minutes | 24 minutes |
 
 To try something small first, use `/geo quick https://example.com`.
 

@@ -543,7 +543,8 @@ def check_payload_types(data):
         if has(key) and data[key] is None:
             raise _type_error('"%s"' % key, "a list", None)
 
-    for key in ("evidence_statement", "scope_statement"):
+    for key in ("evidence_statement", "scope_statement", "score_statement",
+                "platforms_statement", "crawlers_statement"):
         v = data.get(key)
         if v is None:
             continue
@@ -1360,7 +1361,7 @@ def generate_report(data, output_path, brand=None):
         ))
         el.append(Paragraph(
             f"A score of {geo_score}/100 places {_name_markup(brand_name)} in the <b>{score_label(geo_score)}</b> range. "
-            f"{'The site is largely invisible to AI-powered search engines.' if geo_score < 50 else 'The site has moderate visibility to AI search engines.' if geo_score < 70 else 'The site has strong AI search visibility.'}",
+            f"{data['score_statement'] if data.get('score_statement') else 'The site is largely invisible to AI-powered search engines.' if geo_score < 50 else 'The site has moderate visibility to AI search engines.' if geo_score < 70 else 'The site has strong AI search visibility.'}",
             ParagraphStyle('score_desc', alignment=TA_CENTER, fontName='Helvetica', fontSize=10, textColor=MUTED, spaceAfter=16, leading=14)
         ))
 
@@ -1565,8 +1566,9 @@ def generate_report(data, output_path, brand=None):
     el.append(Spacer(1, 8))
 
     el.append(Paragraph(
-        "These scores reflect how likely your content is to be cited by each AI search platform. "
-        "A score below 40 indicates significant barriers to citation on that platform.",
+        data.get("platforms_statement") or (
+            "These scores reflect how likely your content is to be cited by each AI search platform. "
+            "A score below 40 indicates significant barriers to citation on that platform."),
         st['body_light']
     ))
     el.append(Spacer(1, 12))
@@ -1617,8 +1619,9 @@ def generate_report(data, output_path, brand=None):
     el.append(Spacer(1, 8))
 
     el.append(Paragraph(
-        "Blocking AI crawlers prevents AI platforms from citing your content. "
-        "The table below shows which AI crawlers can currently access your site.",
+        data.get("crawlers_statement") or (
+            "Blocking AI crawlers prevents AI platforms from citing your content. "
+            "The table below shows which AI crawlers can currently access your site."),
         st['body_light']
     ))
     el.append(Spacer(1, 10))

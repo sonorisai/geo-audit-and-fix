@@ -129,6 +129,24 @@ class OneRecordTwoOutputs(Base):
 
 class Payload(Base):
 
+    def test_fixed_sentences_do_not_claim_more_than_was_measured(self):
+        payload = self.payload(load("realistic-audit-data.json"))
+        self.assertIn("not a count of real citations", payload["platforms_statement"])
+        self.assertIn("A firewall can still", payload["crawlers_statement"])
+        payload["prepared_by"] = "Test Studio"
+        self.write(self.payload_path, json.dumps(payload))
+        pdf = os.path.join(self.tmp, "out.pdf")
+        done = subprocess.run([sys.executable, os.path.join(SCRIPTS, "generate_geo_report.py"),
+                               self.payload_path, pdf], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        import pymupdf
+        with pymupdf.open(pdf) as doc:
+            text = " ".join(" ".join(page.get_text() for page in doc).split())
+        self.assertIn("not a count of real citations", text)
+        self.assertIn("A firewall can still", text)
+        self.assertNotIn("can currently access your site", text)
+        self.assertNotIn("largely invisible", text)
+
     def test_a_problem_is_never_printed_as_a_pass(self):
         # The report prints "low" with a green PASS label, so a low problem goes in as NOTE.
         data = load("sample-audit-data.json")

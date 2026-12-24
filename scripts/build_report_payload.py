@@ -18,6 +18,19 @@ import sys
 
 import geo_data
 
+SCORE_STATEMENTS = (
+    "As it stands, the site gives AI search engines little they can read, check and quote.",
+    "The site gives AI search engines some of what they need to read, check and quote it.",
+    "The site gives AI search engines most of what they need to read, check and quote it.",
+)
+PLATFORMS_STATEMENT = (
+    "These scores estimate how ready your site is to be cited by each AI search platform. "
+    "They are not a count of real citations. "
+    "A score below 40 points to significant barriers on that platform.")
+CRAWLERS_STATEMENT = (
+    "Blocking AI crawlers prevents AI platforms from citing your content. "
+    "The table below shows what your site's rules, and any test requests made, say about each one. "
+    "A firewall can still treat the real crawler differently; its dashboard has the final answer.")
 PASSED_THROUGH = ("executive_summary", "quick_wins", "medium_term", "strategic", "week_plan",
                   "recommended_fixes", "comparison_stats", "cover_callout")
 
@@ -97,6 +110,10 @@ def build_payload(data):
             "description": printable(finding["description"]),
         } for finding in findings],
         "evidence_statement": geo_data.evidence_statement(findings, audit["date"], audit["url"]),
+        # The report's own sentences here say more than an audit can measure.
+        "score_statement": SCORE_STATEMENTS[(scores["overall"] >= 50) + (scores["overall"] >= 70)],
+        "platforms_statement": PLATFORMS_STATEMENT,
+        "crawlers_statement": CRAWLERS_STATEMENT,
         "scope_statement": printable(geo_data.scope_statement(
             audit, data["not_measured"], carried, baseline.get("label"), baseline.get("note"))),
     }

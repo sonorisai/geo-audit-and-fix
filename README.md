@@ -64,13 +64,15 @@ When it finishes, the folder holds:
 | | Full audit | Working through the fixes |
 |---|---|---|
 | Claude Code (Sonnet) | 3 to 6 minutes, about $0.60 to $0.90 of usage at API prices | 15 minutes, about $0.60 |
-| Codex | 19 minutes | 24 minutes |
+| Codex | 5 to 12 minutes | 13 minutes |
+
+These times do not include waiting for you to answer its questions.
 
 To try something small first, use `/geo quick https://example.com`.
 
-**Scores are estimates.** An AI model does part of the scoring, so two audits of the same page can differ. In our test, Claude Code gave one site 34 and Codex gave the same site 43. Use the same assistant for the before and the after. The proof of a fix is its own check in the fix file, not the score.
+**Scores are estimates.** An AI model does part of the scoring, so two audits of the same page can differ. In our tests one unchanged site got 34 from Claude Code, and 33, 33 and 44 from Codex. For the before and the after, use the same assistant and the same folder: a repeat audit starts from the earlier scores and has to give a reason for each change. The proof of a fix is its own check in the fix file, not the score.
 
-**Your assistant will ask before it runs things.** The audit reads websites and runs the scripts you just installed, so Claude Code or Codex will ask you to allow that. Say yes to commands that start with the toolkit's own Python (the path has `skills/geo/.venv` in it). On Windows, Codex may first report "Access is denied" and then ask; that is its safety sandbox, not a fault.
+**Your assistant will ask before it runs things.** The audit reads websites and runs the scripts you just installed, so Claude Code or Codex will ask you to allow that. Say yes to commands that start with the toolkit's own Python (the path has `skills/geo/.venv` in it). On Windows, Codex may first report "Access is denied" and then ask; that is its safety sandbox, not a fault. The first time, Windows itself may ask for administrator permission so that Codex can set that sandbox up.
 
 **"I use ChatGPT."** The ChatGPT chat window cannot run this, because it cannot run commands or change a site's files. Codex can. If you only have the chat window, someone else can run the audit, and you can upload `GEO-FIX-FILE.md` to a chat and follow the steps by hand.
 

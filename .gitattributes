@@ -1,0 +1,4 @@
+# Shell and Python files keep Unix line endings on every system. With Windows
+# line endings, bash stops at the first line of install.sh.
+*.sh text eol=lf
+*.py text eol=lf

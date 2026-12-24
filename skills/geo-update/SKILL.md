@@ -1,137 +1,74 @@
 ---
 name: geo-update
-description: Pull the latest GEO-SEO skill updates from the upstream repository. Compares installed files against the latest release, shows what changed, and updates all skills, agents, scripts, and schema templates in place.
+description: Update the installed GEO toolkit to the newest version. Shows what is new, asks, then runs the toolkit's own installer again, which keeps a copy of any file you changed.
 allowed-tools:
   - Bash
   - Read
-  - Write
 ---
 
-# GEO-SEO Update Skill
+# GEO Update Skill
 
 ## Purpose
 
-Updates the locally installed GEO-SEO skills, agents, scripts, and schema templates to the latest version from the upstream repository. Shows a summary of what changed before and after the update.
+Gets the newest version of the toolkit and installs it over the current one.
+
+The toolkit's own installer does the work. Do not copy files from the repository into
+the installed folders yourself: the installer prepares each file for this computer, and
+keeps the list that the uninstaller needs. A file copied by hand has the wrong paths in it.
 
 ---
 
 ## Update Workflow
 
-### Step 1: Determine Installed Location
+### Step 1: Check that there is something to update
 
-The GEO-SEO toolkit installs to these locations under `~/.claude/`:
+Look for `~/.claude/skills/geo/.geo-audit-and-fix`. The installer puts that file there.
 
-| Component | Install Path |
-|-----------|-------------|
-| Main skill | `~/.claude/skills/geo/` |
-| Sub-skills | `~/.claude/skills/geo-*/` |
-| Agents | `~/.claude/agents/geo-*.md` |
-| Scripts | `~/.claude/skills/geo/scripts/` |
-| Schema templates | `~/.claude/skills/geo/schema/` |
-| Hooks | `~/.claude/skills/geo/hooks/` |
+- If it is missing, but `~/.claude/skills/geo/SKILL.md` exists, the toolkit was installed
+  some other way. Say so, and point the user to "If you already have a GEO toolkit" in the README:
+  https://github.com/sonorisai/geo-audit-and-fix. Stop here.
+- If neither exists, the toolkit is not installed. Give the user the README link and stop.
 
-Verify the installation exists by checking for `~/.claude/skills/geo/SKILL.md`. If it does not exist, inform the user that GEO-SEO is not installed and suggest running the installer instead.
-
-### Step 2: Clone Latest from Upstream
+### Step 2: Download the newest version
 
 ```bash
 TEMP_DIR=$(mktemp -d)
-git clone --depth 1 https://github.com/sonorisai/geo-audit-and-fix.git "$TEMP_DIR/repo"
+git clone --quiet https://github.com/sonorisai/geo-audit-and-fix.git "$TEMP_DIR/repo"
+git -C "$TEMP_DIR/repo" log -10 --format='%ad  %s' --date=short
 ```
 
-If the clone fails, report the error and stop. Do not modify any installed files.
+If the download fails, report the error and stop. Nothing has been changed yet.
 
-### Step 3: Compare Installed vs Latest
+### Step 3: Tell the user and ask
 
-Before copying files, generate a diff summary so the user knows what will change:
+Say in plain words what the latest changes are. Then ask whether to go ahead. Mention that
+a file they changed themselves is copied to a `geo-backup-` folder before it is replaced, and
+that their `brand.json` is left alone.
 
-1. For each component directory, compare the installed files against the cloned files using `diff --recursive --brief`.
-2. Categorise changes as:
-   - **New files** — exist in upstream but not locally
-   - **Modified files** — exist in both but differ
-   - **Removed files** — exist locally but not in upstream (these are NOT deleted automatically)
-3. Present the summary to the user.
-
-### Step 4: Apply Updates
-
-Copy files from the cloned repo over the installed locations:
+### Step 4: Run the installer
 
 ```bash
-CLAUDE_DIR="${HOME}/.claude"
-SOURCE_DIR="$TEMP_DIR/repo"
-
-# Main skill
-cp -r "$SOURCE_DIR/geo/"* "$CLAUDE_DIR/skills/geo/"
-
-# Sub-skills
-for skill_dir in "$SOURCE_DIR/skills"/*/; do
-    skill_name=$(basename "$skill_dir")
-    mkdir -p "$CLAUDE_DIR/skills/${skill_name}"
-    cp -r "$skill_dir"* "$CLAUDE_DIR/skills/${skill_name}/"
-done
-
-# Agents
-for agent_file in "$SOURCE_DIR/agents/"*.md; do
-    cp "$agent_file" "$CLAUDE_DIR/agents/"
-done
-
-# Scripts
-if [ -d "$SOURCE_DIR/scripts" ]; then
-    cp -r "$SOURCE_DIR/scripts/"* "$CLAUDE_DIR/skills/geo/scripts/"
-    chmod +x "$CLAUDE_DIR/skills/geo/scripts/"*.py 2>/dev/null || true
-fi
-
-# Schema templates
-if [ -d "$SOURCE_DIR/schema" ]; then
-    cp -r "$SOURCE_DIR/schema/"* "$CLAUDE_DIR/skills/geo/schema/"
-fi
-
-# Hooks
-if [ -d "$SOURCE_DIR/hooks" ] && [ "$(ls -A "$SOURCE_DIR/hooks" 2>/dev/null)" ]; then
-    mkdir -p "$CLAUDE_DIR/skills/geo/hooks"
-    cp -r "$SOURCE_DIR/hooks/"* "$CLAUDE_DIR/skills/geo/hooks/"
-    chmod +x "$CLAUDE_DIR/skills/geo/hooks/"* 2>/dev/null || true
-fi
+bash "$TEMP_DIR/repo/install.sh" --target claude
 ```
 
-### Step 5: Update Python Dependencies
+If the Codex copy is installed too, use `--target both` so the two stay on the same version.
 
-If `requirements.txt` exists in the upstream repo and differs from the installed version:
+The installer sets up the Python packages again and checks the result. That takes a few
+minutes. If it stops with a message, show the user that message as it is.
 
-```bash
-python3 -m pip install -r "$SOURCE_DIR/requirements.txt" --quiet
-```
-
-Report any failures but do not treat them as fatal.
-
-### Step 6: Clean Up
+### Step 5: Clean up and report
 
 ```bash
 rm -rf "$TEMP_DIR"
 ```
 
-### Step 7: Report Results
-
-Present a summary:
-
-```
-GEO-SEO Update Complete
-=======================
-New files:      [count]
-Modified files: [count]
-Unchanged:      [count]
-Removed upstream (kept locally): [count]
-
-Dependencies: [updated / unchanged / failed]
-```
-
-If there were removed files upstream, list them and suggest the user review whether to delete them manually.
+Tell the user whether the setup check passed, and where the backup folder is if one was
+made. Changes to skills take effect in a new session, so ask them to start one.
 
 ---
 
 ## Important Notes
 
-- **Never delete locally installed files** that no longer exist upstream. The user may have customised them. List them and let the user decide.
-- **Never modify `~/.claude/settings.json` or `~/.claude/settings.local.json`** — these are user configuration files, not part of the GEO-SEO toolkit.
-- **If already up to date** (no diff), report that and skip the copy step.
-- **Restart notice:** Remind the user that skill changes take effect in new Claude Code sessions. They should restart their session to use the updated skills.
+- Never change `~/.claude/settings.json` or `~/.claude/settings.local.json`. They belong to
+  the user, not to this toolkit.
+- Never use the installer's `--force` option without asking. It replaces another toolkit's files.

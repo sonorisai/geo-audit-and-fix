@@ -299,6 +299,7 @@ Actions that improve multiple platforms simultaneously:
 
 ## Important Notes
 
+- If the page's main text is missing from the first HTML (it appears only after JavaScript runs), the platform optimization score can be 45 at most. Most AI crawlers do not run JavaScript.
 - Score each platform independently. A page can score 90 on one platform and 20 on another.
 - Be specific in action items. Instead of "add schema markup," say "add Organization schema with sameAs linking to your Wikipedia article and LinkedIn company page."
 - Platform algorithms change frequently. Base analysis on observable signals in the page content and surrounding ecosystem, not on speculation about ranking algorithms.

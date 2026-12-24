@@ -249,6 +249,7 @@ Citation-unlikely areas needing improvement:
 
 ## Important Notes
 
+- If the page's main text is missing from the first HTML (it appears only after JavaScript runs), the citability score can be 45 at most. Most AI crawlers do not run JavaScript.
 - Always check the live state of the site. Do not rely on assumptions.
 - If WebFetch fails for a platform check, note the failure and do not fabricate results.
 - Citability scoring must be applied to actual content blocks, not page metadata.

@@ -149,6 +149,13 @@ The overall GEO Score (0-100) is a weighted average of six category scores:
 GEO_Score = (Citability * 0.25) + (Brand * 0.20) + (EEAT * 0.20) + (Technical * 0.15) + (Schema * 0.10) + (Platform * 0.10)
 ```
 
+#### Keep the scores steady
+
+Two rules, so that a change in the score means a change on the site.
+
+1. **Score what an AI crawler receives.** Most AI crawlers do not run JavaScript. If a page's main text is missing from the first HTML, AI Citability and Platform Optimization can each be 45 at most, however good the text looks in a browser. Say in the report that this is why.
+2. **On a repeat audit, start from the earlier scores.** Change a category, or a platform score, only when you can name what is different since then: something on the site, or something new in the search results. Write that reason beside the new score. If nothing you can name has changed, keep the earlier number. If the earlier number was wrong, correct it and call it a correction, not progress.
+
 #### Score Interpretation
 
 | Score Range | Rating | Interpretation |

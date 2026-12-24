@@ -333,7 +333,11 @@ if [ "$WINDOWS" = true ]; then
     printf '#!/bin/sh\nshift\nexec "%s" "$@"\n' "$WORKING" > "$SANDBOX/stubs/py"
     CLEAN="$SANDBOX/stubs:/usr/bin:/bin"
 else
-    CLEAN="/usr/bin:/bin"
+    # A Mac's own Python is too old, so offer the working one under its usual name.
+    mkdir "$SANDBOX/python"
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$WORKING" > "$SANDBOX/python/python3"
+    chmod +x "$SANDBOX/python/python3"
+    CLEAN="$SANDBOX/python:/usr/bin:/bin"
 fi
 rm "$SANDBOX/tools/claude"
 P="$(new_home "detect codex")"
@@ -342,6 +346,11 @@ check "without --target, only the tool that is there" test "$code" -eq 0 -a -d "
 P="$(new_home "detect none")"
 PATH="$CLEAN" run_in "$P" bash "$INSTALL"; code=$?
 check "with neither there, Claude Code" test "$code" -eq 0 -a -d "$P/.claude/skills/geo" -a ! -e "$P/.agents"
+P="$(new_home "detect app")"
+mkdir -p "$P/.codex"
+PATH="$CLEAN" run_in "$P" bash "$INSTALL"; code=$?
+check "a desktop app without a terminal command is found by its settings folder" \
+    test "$code" -eq 0 -a -d "$P/.agents/skills/geo" -a ! -e "$P/.claude"
 
 # ---- With the real packages ----
 

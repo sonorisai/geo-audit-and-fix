@@ -512,8 +512,10 @@ main() {
         claude|codex) targets="$target_choice" ;;
         "")
             targets=""
-            if have_tool claude; then targets="claude"; fi
-            if have_tool codex; then targets="${targets} codex"; fi
+            # The desktop apps have no command in the terminal, but they keep their
+            # settings in these folders.
+            if have_tool claude || [ -d "$HOME/.claude" ]; then targets="claude"; fi
+            if have_tool codex || [ -d "$HOME/.codex" ]; then targets="${targets} codex"; fi
             if [ -z "$targets" ]; then
                 targets="claude"
                 print_warning "Neither Claude Code nor Codex was found. Installing for Claude Code."

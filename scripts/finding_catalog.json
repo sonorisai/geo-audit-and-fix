@@ -1,0 +1,1046 @@
+{
+  "catalog_version": "1",
+  "access_help": {
+    "site-code": "The folder or repository that holds the site's code, and a way to publish it.",
+    "cms-admin": "Your own administrator or editor account in the site's admin area, by invitation.",
+    "hosting-or-firewall": "The hosting account, the content network or the firewall's dashboard. The owner or their host usually has this.",
+    "google-business-profile": "The Google account that manages the business's profile, or a manager invitation to it.",
+    "search-console": "An invitation to the site's Google Search Console property, or the owner signed in beside you.",
+    "bing-webmaster": "An invitation to the site in Bing Webmaster Tools, or the owner signed in beside you.",
+    "third-party-listing": "The owner's login on the listing or directory site, used by the owner.",
+    "none": "No login is needed."
+  },
+  "connect": {
+    "any": [
+      "Ask the owner to invite you as a separate user with the lowest role that can edit pages and site settings. Never use the owner's own login.",
+      "Sign in yourself in the browser. The assistant works beside you and never sees the password.",
+      "Find out how this platform undoes a change (version history, a restore point or a copy of the page) and make a copy before the first change.",
+      "Find out which of these the plan allows: custom code in the page head, editing robots.txt, redirects, and files at the site's main address. Several builders restrict some of them, so confirm it on the platform's own help page."
+    ],
+    "custom": [
+      "Ask for the folder with the site's source code. The published files alone are often built from something else, and changes made there are lost at the next build.",
+      "Find out how the site is published: a push to a repository, a command, or an upload. Do not publish anything yet.",
+      "If the folder is under version control, make a new branch. If it is not, copy the whole folder first.",
+      "Run the site locally once before changing anything, so you know it worked to begin with.",
+      "Find the folder whose files are copied to the site unchanged (often called public or static). robots.txt, sitemap.xml and llms.txt belong there."
+    ],
+    "wordpress": [
+      "Ask the owner to invite you as your own Administrator user (Users, then Add New). Never use the owner's own login. Remove the account when the work is finished.",
+      "Make a fresh backup of files and database, and confirm with the host how it is restored. Use a staging copy of the site for the first change if the host offers one.",
+      "Simplest way to work: you sign in to the admin in your browser, and the assistant tells you what to open, what to paste and what to check.",
+      "If the assistant is to make changes itself, create an application password for your own user (Users, then Profile, then Application Passwords; needs HTTPS, and a plugin or the host may have removed it). Put the address, user name and application password in your own terminal as WP_SITE, WP_USER and WP_APP_PASSWORD. Never paste them in the chat.",
+      "Test the connection by reading only: request {site}/wp-json/ and then {site}/wp-json/wp/v2/users/me with that login. The second should name your own user.",
+      "If a firewall answers instead of WordPress, stop and work in the browser, or ask the owner to have the host allow the connection. Do not look for a way around it, and leave the firewall's own settings to the owner.",
+      "List the active plugins before changing anything. Note any SEO plugin, cache plugin, page builder and code snippets plugin: they decide where each change belongs.",
+      "Menu names change between versions. Confirm each one on the screen before clicking."
+    ]
+  },
+  "findings": [
+    {
+      "id": "TECH-BOT-CHALLENGE",
+      "category": "technical",
+      "default_title": "A firewall shows AI crawlers a challenge page instead of the site",
+      "why_it_matters": "AI search tools may be receiving a security check instead of your pages. If they cannot read the site, they cannot recommend it.",
+      "lane": "owner-task",
+      "access": ["hosting-or-firewall"],
+      "steps": {
+        "any": [
+          "Find out which service answers with the challenge: the hosting company, a content network such as Cloudflare, or a security app. The response headers and the wording of the challenge page usually name it.",
+          "Ask the owner, or whoever manages that service, to open its log of blocked visits and look for these crawlers: OAI-SearchBot, GPTBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Googlebot and Bingbot. The log settles whether the real crawlers are stopped; a test that only borrows a crawler's name does not.",
+          "Ask the owner which of them should be let in. The ones that fetch pages to answer questions (OAI-SearchBot, Claude-SearchBot, PerplexityBot) matter most here. Letting in training crawlers is a separate choice.",
+          "Ask them to add an allow rule for only the chosen crawlers, using the service's own list of verified bots, so that a visitor who merely borrows a crawler's name is still stopped. Everything else stays protected as it is now."
+        ],
+        "custom": [
+          "Read the response headers of the challenge page to see which service sent it: the host, a content network, or code in the site itself.",
+          "If it comes from the site's own code or its hosting settings file, show the owner the rule and ask who added it and why before anyone changes it.",
+          "Ask the owner to open the service's log of blocked visits and look for OAI-SearchBot, GPTBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Googlebot and Bingbot.",
+          "Ask the owner which of them should be let in, then have an allow rule added for only those, using the service's own list of verified bots. Everything else stays protected as it is now."
+        ],
+        "wordpress": [
+          "Find out where the challenge comes from. On WordPress it can be the host, a content network in front of the site, or a security plugin. The response headers and the wording of the page usually say.",
+          "Ask the owner, or the host's support, to look in that service's log of blocked visits for OAI-SearchBot, GPTBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Googlebot and Bingbot.",
+          "Ask the owner which of them should be let in. A message the owner can send to the host: \"Please allow these verified crawlers to read our public pages, and leave every other rule as it is.\"",
+          "Leave the security plugin's settings to the owner or the host. They add an allow rule for only the chosen crawlers, by the service's list of verified bots and not by name alone."
+        ]
+      },
+      "verify": {
+        "check": "The owner looks in the same log a few days after the change, filtered by each allowed crawler. Also request {site}/ with an ordinary browser.",
+        "expect": "The log shows the allowed crawlers getting pages with status 200, and the site still opens normally. A request that only borrows a crawler's name may still be refused, and that is fine."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-AI-CRAWLERS-BLOCKED",
+      "category": "technical",
+      "default_title": "robots.txt tells AI crawlers to stay out",
+      "why_it_matters": "A file on your site asks AI crawlers not to read it, and most of them obey. Assistants then answer without your pages.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Open {site}/robots.txt and list each AI crawler that has a \"Disallow: /\" line, including any that fall under \"User-agent: *\".",
+          "Ask the owner whether each block is on purpose. Explain the difference: OAI-SearchBot, Claude-SearchBot and PerplexityBot read pages so an assistant can quote them, while GPTBot, ClaudeBot and Google-Extended are about training or wider AI use.",
+          "Draft the new robots.txt with the owner's choices and show it to them. Change only the lines they agreed to, and keep every rule about private areas such as admin or checkout pages.",
+          "Find where this platform lets you change robots.txt or its AI crawler setting, confirm it on the platform's help page, and save the approved version."
+        ],
+        "custom": [
+          "Open {site}/robots.txt and list each AI crawler that has a \"Disallow: /\" line, including any that fall under \"User-agent: *\".",
+          "Find what makes the file: a file in the public or static folder, a route in the code, or the host or content network adding its own lines. Compare the live file with the one in the code.",
+          "Ask the owner whether each block is on purpose. OAI-SearchBot, Claude-SearchBot and PerplexityBot read pages so an assistant can quote them; GPTBot, ClaudeBot and Google-Extended are about training or wider AI use.",
+          "Draft the new file with the owner's choices, keep every rule about private areas, show it to them, and publish it after they agree."
+        ],
+        "wordpress": [
+          "Open {site}/robots.txt and list each AI crawler that has a \"Disallow: /\" line, including any that fall under \"User-agent: *\".",
+          "Look at Settings, then Reading. If \"Discourage search engines from indexing this site\" is ticked, ask the owner why before changing it.",
+          "Find what writes the file: the SEO plugin's robots.txt editor, a real robots.txt file on the server, or the host. Some hosts and content networks add their own AI crawler rules.",
+          "Ask the owner whether each block is on purpose. OAI-SearchBot, Claude-SearchBot and PerplexityBot read pages so an assistant can quote them; GPTBot, ClaudeBot and Google-Extended are about training or wider AI use.",
+          "Draft the change, keep the rules for the admin area, show it to the owner, and save it in the place you found. Then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Request {site}/robots.txt?cb=1 and read the group for each crawler the owner chose to allow.",
+        "expect": "None of the crawlers the owner wants has \"Disallow: /\", and the rules for private areas are still there."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-ROBOTS-MISSING",
+      "category": "technical",
+      "default_title": "There is no real robots.txt",
+      "why_it_matters": "This small file tells crawlers what they may read and where your list of pages is. Without it they have to guess.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Open {site}/robots.txt and note what comes back: nothing, an error, or a web page.",
+          "Look in the platform's SEO settings for robots.txt. Some builders write it themselves and offer no editor; confirm this on the platform's help page.",
+          "If you can edit it, save these lines, adding a Disallow line for any private area the owner names:\nUser-agent: *\nAllow: /\n\nSitemap: {site}/sitemap.xml",
+          "Leave the Sitemap line out if that address does not return a real sitemap yet."
+        ],
+        "custom": [
+          "Look for a robots.txt in the folder whose files are copied to the site unchanged (often public or static). If a web page comes back at that address, the site's catch-all route is answering instead of a file.",
+          "Ask whether any part of the site is private, such as an admin or checkout area.",
+          "Create robots.txt in that folder as plain text, adding a Disallow line for each private area:\nUser-agent: *\nAllow: /\n\nSitemap: {site}/sitemap.xml",
+          "Leave the Sitemap line out if that address does not return a real sitemap yet.",
+          "Build the site and check that robots.txt is in the finished output before publishing."
+        ],
+        "wordpress": [
+          "Open {site}/robots.txt. WordPress normally makes one by itself, so a missing one has a cause: a server rule, a plugin, or WordPress installed in a subfolder.",
+          "Look in the SEO plugin for a robots.txt or file editor and use it if there is one.",
+          "If there is none, ask the host to place a plain text robots.txt in the site's main folder, with:\nUser-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: (the address of the sitemap that really exists)",
+          "Use the sitemap address you have opened yourself. It is often {site}/wp-sitemap.xml, or another one if an SEO plugin makes it. Then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -i \"{site}/robots.txt?cb=1\"",
+        "expect": "Status 200, a content type of text/plain, and the rules themselves, not a web page."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-ROBOTS-NO-AI-RULES",
+      "category": "technical",
+      "default_title": "robots.txt names no AI crawler or no sitemap",
+      "why_it_matters": "Your robots.txt works, but it does not say what you want AI crawlers to do or where your list of pages is. Saying it plainly removes the doubt.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Copy the current text of {site}/robots.txt somewhere safe.",
+          "Ask the owner whether AI search crawlers are welcome, and whether AI training crawlers are. These are two separate choices.",
+          "Add a group for each crawler they welcome, for example:\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /",
+          "A crawler that has its own group ignores the \"User-agent: *\" group. Copy the Disallow lines for private areas into each new group.",
+          "Add a line \"Sitemap:\" with the full address of the sitemap, if a real one exists. If the platform has no robots.txt editor, record that and move on."
+        ],
+        "custom": [
+          "Find the robots.txt in the site's code and compare it with the live one.",
+          "Ask the owner whether AI search crawlers are welcome, and whether AI training crawlers are. These are two separate choices.",
+          "Add a group for each crawler they welcome, for example:\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /",
+          "A crawler that has its own group ignores the \"User-agent: *\" group. Copy the Disallow lines for private areas into each new group.",
+          "Add the line \"Sitemap: {site}/sitemap.xml\" once that address returns a real sitemap."
+        ],
+        "wordpress": [
+          "Copy the current text of {site}/robots.txt somewhere safe, and find what writes it: the SEO plugin, a file on the server, or WordPress itself.",
+          "Ask the owner whether AI search crawlers are welcome, and whether AI training crawlers are. These are two separate choices.",
+          "In the SEO plugin's robots.txt editor, or through the host, add a group for each crawler they welcome, for example:\nUser-agent: OAI-SearchBot\nDisallow: /wp-admin/\nAllow: /",
+          "A crawler that has its own group ignores the \"User-agent: *\" group, so every new group needs the Disallow line for /wp-admin/ and any other private area.",
+          "Add a \"Sitemap:\" line with the address of the sitemap that really exists, then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -s \"{site}/robots.txt?cb=1\"",
+        "expect": "A group for each crawler the owner chose, the private areas still disallowed in each group, and one Sitemap line whose address opens as XML."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-JS-ONLY-CONTENT",
+      "category": "technical",
+      "default_title": "The page text only exists after JavaScript runs",
+      "why_it_matters": "Many AI crawlers read the page as it is first sent and do not run its scripts. They receive an almost empty page, so nothing you wrote can be quoted.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Fetch {site}/ with curl and search the result for a sentence you can see on the page. Do this for each important page, and write down which text is missing.",
+          "Look for the part that loads the missing text: an embedded app, a widget, a tab or an accordion, or a \"load more\" list.",
+          "Put that text into the page itself with the builder's ordinary text and heading blocks. Keep the words the owner already uses.",
+          "If the platform builds every page this way, tell the owner that it cannot be fixed in the settings, and ask the platform's support whether it can send finished HTML."
+        ],
+        "custom": [
+          "Fetch each route with curl and search for a sentence you can see on the page. Write down which routes come back without their text.",
+          "Find out how the site is built (look at package.json and the build settings), and whether the framework can already write finished HTML: static generation, server rendering or prerendering. Prefer the framework's own way.",
+          "If it cannot, add a prerender step to the build that opens each public route and saves the finished HTML as that route's own file. List every public route; leave out signed-in pages.",
+          "Give each route its own title, description and canonical address in the saved HTML, not the homepage's.",
+          "Make sure the scripts still take over the saved page without an error in the browser's console, and that a visitor sees no difference.",
+          "Check how the host serves the files: a rule that sends every address to the homepage's file must not win over the new ones. Try it on a preview address first."
+        ],
+        "wordpress": [
+          "Fetch {site}/ with curl and search for a sentence you can see on the page. Ordinary WordPress pages arrive with their text, so find out which part does not.",
+          "Look for the cause: a plugin or widget that loads its text by script, a page builder's tab or accordion, content set to load on scroll, or a separate front end built with JavaScript.",
+          "For a widget or a tab, put the text on the page with ordinary heading and paragraph blocks, or choose the option in the plugin that prints it in the page.",
+          "If a cache plugin's \"delay\" or \"lazy load\" option holds the text back, exclude that part from it, on a staging copy first.",
+          "If the front end is separate from WordPress, this is a change to that front end's code: it has to send finished HTML for each page. Record it for the developer."
+        ]
+      },
+      "verify": {
+        "check": "For each important page run: curl -s \"<page address>\" and search the output for a full sentence from the middle of that page.",
+        "expect": "The sentence is in the raw HTML of every page checked, each page has its own title, and the page still works in a browser."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-NOINDEX-HEAD",
+      "category": "technical",
+      "default_title": "Pages tell search engines not to list them",
+      "why_it_matters": "A hidden instruction asks search engines to leave these pages out. AI answers that rely on search results then leave them out too.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Record exactly where the noindex is on each page before changing anything: an X-Robots-Tag line in the response headers, or a robots meta tag in the page head.",
+          "Ask the owner whether it is on purpose. Thank-you pages, internal search results and test sites are often hidden for a good reason.",
+          "For the pages that should be found, look in the page's own SEO settings and in the site-wide SEO settings for a \"hide from search engines\" option, and change it for those pages only.",
+          "If the instruction is in the response headers, ask the host or the platform's support where it is set."
+        ],
+        "custom": [
+          "Record exactly where the noindex is on each page: an X-Robots-Tag line in the response headers, or a robots meta tag in the page head.",
+          "Ask the owner whether it is on purpose, page by page.",
+          "Search the code and the hosting settings for noindex and X-Robots-Tag. A common cause is a setting meant for preview sites that also applies to the live one.",
+          "Remove it for the pages that should be found. Keep it on preview addresses and on pages the owner wants hidden.",
+          "Make sure robots.txt does not block those pages. A crawler that may not open a page never sees that the noindex is gone."
+        ],
+        "wordpress": [
+          "Record exactly where the noindex is on each page: an X-Robots-Tag line in the response headers, a robots meta tag in the page head, or one stray in the page body.",
+          "Ask the owner whether it is on purpose, page by page.",
+          "Look at Settings, then Reading. If \"Discourage search engines from indexing this site\" is ticked on a finished live site, untick it with the owner's agreement.",
+          "Look at the page's own box in the SEO plugin, then at the plugin's settings for that kind of page (posts, pages, categories).",
+          "If the tag is still there, look for it in the code snippets plugin and in the theme's header settings. For a header line, ask the host.",
+          "Clear the site's cache, then look at the page source in a private window."
+        ]
+      },
+      "verify": {
+        "check": "For each page that should be found run: curl -sD - \"<page address>?cb=1\" and search headers and HTML for noindex.",
+        "expect": "No noindex on those pages, and it is still there on the pages the owner wants hidden."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-SITEMAP-MISSING",
+      "category": "technical",
+      "default_title": "There is no sitemap",
+      "why_it_matters": "A sitemap is the list search engines use to find all your pages. Without one, some pages may never be found.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Check the usual addresses first: {site}/sitemap.xml and {site}/sitemap_index.xml. Many builders make one by themselves.",
+          "If there is none, look in the platform's SEO settings for a sitemap option. Confirm on the platform's help page whether it depends on the plan or on the site being public.",
+          "Check that the sitemap lists the pages the owner wants found and none that should stay hidden.",
+          "Add its full address to robots.txt as a \"Sitemap:\" line, if the platform lets you."
+        ],
+        "custom": [
+          "List every public page that should be found. Leave out signed-in, thank-you and test pages.",
+          "If the framework or the build has a sitemap feature, use it, so that new pages are added by themselves. If not, write sitemap.xml by hand in the folder whose files are copied to the site unchanged.",
+          "Use the full final address of each page, in the same form as its canonical tag, for example:\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>{site}/</loc></url>\n</urlset>",
+          "Only add a lastmod date if it is the real date the page changed.",
+          "Add the line \"Sitemap: {site}/sitemap.xml\" to robots.txt, build, and check that both files are in the finished output."
+        ],
+        "wordpress": [
+          "Open {site}/wp-sitemap.xml and {site}/sitemap_index.xml. WordPress makes the first by itself, and many SEO plugins replace it with their own.",
+          "If neither opens, look at Settings, then Reading: WordPress makes no sitemap while \"Discourage search engines from indexing this site\" is ticked. Ask the owner before changing it.",
+          "If there is an SEO plugin, switch its sitemap on. Use one source only, not two.",
+          "Open the sitemap and check that it lists the pages the owner wants found, and no test or thank-you pages.",
+          "Make sure robots.txt has a \"Sitemap:\" line with that address, then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -i on the sitemap's address, then open three of the addresses it lists.",
+        "expect": "Status 200, XML that starts with urlset or sitemapindex, and each listed address opens with status 200 without a redirect."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-SITEMAP-FAKE",
+      "category": "technical",
+      "default_title": "The sitemap address returns something that is not a sitemap",
+      "why_it_matters": "Search engines ask for your list of pages and get an ordinary web page back. It looks as if a sitemap exists, so nobody notices that it does not.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Fetch {site}/sitemap.xml and look at the first lines and the content type. Write down what it really is, such as a copy of the homepage.",
+          "Look for the real sitemap at {site}/sitemap_index.xml and in the platform's SEO settings.",
+          "Switch on the platform's own sitemap, or ask its support why that address returns a page.",
+          "Point the \"Sitemap:\" line in robots.txt at the address that returns real XML, and take out any line that points at the false one."
+        ],
+        "custom": [
+          "Fetch {site}/sitemap.xml and look at the first lines. If it is the homepage, a catch-all rule is answering for a file that does not exist.",
+          "Create a real sitemap.xml: with the framework's sitemap feature, or by hand in the folder whose files are copied to the site unchanged. List every public page by its full final address.",
+          "Check the hosting settings: real files must be served before the catch-all rule is applied.",
+          "Fix the catch-all rule too, so that other files that do not exist return a real 404. Otherwise the next missing file will look present as well.",
+          "Build, and check that sitemap.xml is in the finished output before publishing."
+        ],
+        "wordpress": [
+          "Fetch {site}/sitemap.xml and look at the first lines. Then open {site}/wp-sitemap.xml and {site}/sitemap_index.xml to see whether a real one exists elsewhere.",
+          "Open Settings, then Permalinks, and press Save without changing anything. This rebuilds the address rules and often brings a plugin's sitemap back.",
+          "Look for a redirect plugin or rule that sends unknown addresses to the homepage, and take the sitemap's address out of it.",
+          "Keep one sitemap source: WordPress or the SEO plugin. Point the \"Sitemap:\" line in robots.txt at the one that opens as XML, then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -i \"{site}/sitemap.xml?cb=1\", or the address named in robots.txt.",
+        "expect": "Status 200, a content type with xml in it, and text that starts with urlset or sitemapindex, not a web page."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-LLMS-TXT-MISSING",
+      "category": "technical",
+      "default_title": "There is no llms.txt",
+      "why_it_matters": "This is a short plain-text guide to your site for AI tools. It is a proposal that not every tool reads, so it is a small extra and not a cure.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Draft a short text file: the business name as a heading, one sentence that says what it does, then links to its main pages with a few words on each. Use only facts that are already on the site.",
+          "Show the draft to the owner and correct whatever they correct.",
+          "Look for a way to serve a plain text file at {site}/llms.txt: an SEO setting or a file upload to the main address. Many builders cannot do this, so confirm it on the platform's help page.",
+          "If it is not possible, record that and move on. This is a small extra, not worth a workaround."
+        ],
+        "custom": [
+          "Draft llms.txt from facts already on the site: a \"# \" heading with the business name, a \"> \" line that says what it does, then lists of links to the main pages with a few words on each.",
+          "Show the draft to the owner and correct whatever they correct.",
+          "Save it as llms.txt, plain text in UTF-8, in the folder whose files are copied to the site unchanged.",
+          "Build, and check that the file is in the finished output. Every link in it must open."
+        ],
+        "wordpress": [
+          "Look in the SEO plugin first. Some can make an llms.txt themselves, and two sources would clash.",
+          "Otherwise draft one from facts already on the site: a \"# \" heading with the business name, a \"> \" line that says what it does, then links to the main pages with a few words on each.",
+          "Show the draft to the owner and correct whatever they correct.",
+          "Upload it as llms.txt to the site's main folder, with the host's file manager or the host's help. The media library does not put files there."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -i \"{site}/llms.txt?cb=1\", then open every link in it.",
+        "expect": "Status 200, plain text and not a web page, the words the owner approved, and no broken link."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-LLMS-TXT-FAKE",
+      "category": "technical",
+      "default_title": "The llms.txt address returns something else",
+      "why_it_matters": "The site answers as if it had this guide for AI tools, but sends a web page instead. A tool that asks for it gets the wrong thing.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Fetch {site}/llms.txt and write down what really comes back, such as the homepage with status 200.",
+          "Fetch an address you made up, such as {site}/no-such-file-123.txt. If that also returns a page with status 200, the cause is the site's missing 404, and that is the more important fix.",
+          "Draft a real llms.txt from facts already on the site, show it to the owner, and add it if the platform can serve a text file at the main address.",
+          "If the platform cannot, the right result is a real 404 at that address. Ask its support how to get one."
+        ],
+        "custom": [
+          "Fetch {site}/llms.txt. If it is the homepage, a catch-all rule is answering for a file that does not exist.",
+          "Draft a real llms.txt from facts already on the site: a \"# \" heading with the business name, a \"> \" line that says what it does, then links to the main pages with a few words on each. Show it to the owner.",
+          "Save it as plain text in the folder whose files are copied to the site unchanged.",
+          "Fix the catch-all rule so that files that do not exist return a real 404, then build and check the finished output."
+        ],
+        "wordpress": [
+          "Fetch {site}/llms.txt and see what comes back. Look for a redirect plugin or rule that sends unknown addresses to the homepage.",
+          "Look in the SEO plugin for an llms.txt option. If it is on and the address still returns a page, open Settings, then Permalinks, and press Save without changing anything.",
+          "Otherwise draft the file from facts already on the site, show it to the owner, and upload it as llms.txt to the site's main folder through the host's file manager.",
+          "Clear the site's cache, then fetch the address again."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -i \"{site}/llms.txt?cb=1\"",
+        "expect": "Either status 200 with plain text the owner approved, or an honest 404. Not a web page with status 200."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-SOFT-404",
+      "category": "technical",
+      "default_title": "Pages that do not exist answer as if they did",
+      "why_it_matters": "When someone asks for a page that is not there, your site says \"here it is\" and shows another one. Search engines waste their time on pages that do not exist, and real problems stay hidden.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin", "hosting-or-firewall"],
+      "steps": {
+        "any": [
+          "Request two addresses you made up, such as {site}/no-such-page-123 and {site}/no-such-file-123.txt, and note the status of each.",
+          "Look in the platform's settings for a \"page not found\" page and for a rule that redirects unknown addresses to the homepage. Remove that rule after noting how it was set.",
+          "Make a simple \"page not found\" page with a link to the homepage and the contact page.",
+          "If the status is still 200, ask the platform's support how to return a real 404. The setting may not be yours to change."
+        ],
+        "custom": [
+          "Request two addresses you made up, such as {site}/no-such-page-123 and {site}/no-such-file-123.txt, and note the status of each.",
+          "Find the rule that answers for every address: a rewrite in the hosting settings, a catch-all route in the server, or a fallback in the framework.",
+          "Make a 404 page with a link to the homepage and the contact page, in the way this host or framework expects it (often a file called 404.html).",
+          "Limit the catch-all rule to addresses the app really has, or remove it once every route has its own file. Everything else gets the 404 page with status 404.",
+          "Test on a preview address: open every real page directly by its address and reload it, so that no real page now returns 404."
+        ],
+        "wordpress": [
+          "Request two addresses you made up, such as {site}/no-such-page-123 and {site}/no-such-file-123.txt, and note the status of each. WordPress returns a real 404 by itself, so something is changing it.",
+          "Look for a plugin that sends every 404 to the homepage, and for the same option inside a redirect or SEO plugin. Note the setting, then switch only that option off.",
+          "Check that the theme or page builder has a \"page not found\" page with a link to the homepage and the contact page.",
+          "If the status is still 200, ask the host whether a server rule answers for unknown addresses. Then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -sI \"{site}/no-such-page-123\" and curl -sI \"{site}/no-such-file-123.txt\". Then open every real page by its address.",
+        "expect": "Status 404 for both made-up addresses, and status 200 for every real page."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-CANONICAL-MISSING",
+      "category": "technical",
+      "default_title": "Pages do not name their main address",
+      "why_it_matters": "The same page can often be reached at several addresses. This tag says which one is the real one, so that credit is not split between copies.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Decide on one form of address for the whole site: https, with or without www, with or without a slash at the end. Use the form the site already redirects to.",
+          "Look at the page source for rel=\"canonical\". Many builders add it by themselves on a custom domain, so check that the domain is connected and set as the main one.",
+          "If the page's SEO settings have a canonical field, fill it only on pages that lack the tag, each with its own full address.",
+          "If there is no such setting, ask the platform's support. Do not paste one fixed tag into the whole site's head: it would tell search engines that every page is the homepage."
+        ],
+        "custom": [
+          "Decide on one form of address for the whole site: https, with or without www, with or without a slash at the end. Use the form the site already redirects to.",
+          "Find where the page head is made. Add one canonical tag that is built from each page's own address, for example on the homepage:\n<link rel=\"canonical\" href=\"{site}/\">",
+          "Never put one fixed tag in a head that all pages share: it would tell search engines that every page is the homepage.",
+          "Make sure the tag is in the HTML the server sends, not added later by a script, and that there is only one on each page.",
+          "Use the same addresses in the sitemap."
+        ],
+        "wordpress": [
+          "Look at the source of the homepage, one page and one post for rel=\"canonical\". WordPress adds it to single pages and posts by itself, and SEO plugins cover the rest.",
+          "If it is missing everywhere, look for a snippet or theme setting that removes it.",
+          "If there is an SEO plugin, check that it is set up fully and that its canonical field on the affected pages is empty or right. If there is none, ask the owner before adding a plugin.",
+          "Check Settings, then General: both addresses should use https and the form the owner wants. Do not change them yourself. A wrong value there can lock everyone out.",
+          "Clear the site's cache and look at the page source again."
+        ]
+      },
+      "verify": {
+        "check": "For the homepage and two other pages run: curl -s \"<page address>\" and search for rel=\"canonical\".",
+        "expect": "Exactly one canonical tag on each page, naming that page's own full https address, and that address opens with status 200."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-DUPLICATE-HOST",
+      "category": "technical",
+      "default_title": "The site answers on more than one address without redirecting",
+      "why_it_matters": "Search engines see two copies of your site, such as one with www and one without. They have to pick one, and links to the other count for less.",
+      "lane": "fix-now",
+      "access": ["hosting-or-firewall"],
+      "steps": {
+        "any": [
+          "Request all four forms of the homepage (http and https, with and without www) and write down the status and the final address of each.",
+          "Ask the owner which form is the main one. Suggest the one used on their printed material and listings.",
+          "In the platform's domain settings, connect both forms, set the main one, and choose the option that redirects the other to it.",
+          "Wait for the change to spread, then request all four forms again."
+        ],
+        "custom": [
+          "Request all four forms of the homepage (http and https, with and without www) and write down the status and the final address of each.",
+          "Ask the owner which form is the main one. Suggest the one the canonical tags and the listings already use.",
+          "Set a permanent redirect (301 or 308) from the other form to the main one, in the host's domain settings if it has them, otherwise in the hosting settings file. Keep the path: /about must lead to /about.",
+          "Check that the certificate covers both forms. Without it, visitors to the other form see a warning before the redirect.",
+          "Use the main form in canonical tags, the sitemap and robots.txt."
+        ],
+        "wordpress": [
+          "Request all four forms of the homepage (http and https, with and without www) and write down the status and the final address of each.",
+          "Ask the owner which form is the main one, and compare it with Settings, then General. Do not change those two address fields yourself. A wrong value can lock everyone out.",
+          "Ask the host to set a permanent redirect from the other form to the main one, keeping the path. Many hosts have a setting for this in the domain area.",
+          "Ask the host to confirm that the certificate covers both forms, then clear every cache."
+        ]
+      },
+      "verify": {
+        "check": "Run curl -sI on all four forms of the homepage and on one inner page of the other form.",
+        "expect": "Three forms answer 301 or 308 and lead to the main one, the main one answers 200, and the inner page leads to the same inner page."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-META-DESCRIPTION-MISSING",
+      "category": "technical",
+      "default_title": "Pages have no meta description",
+      "why_it_matters": "This is the short summary that search engines can show under your link. Without it they pick a sentence from the page themselves.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "List the pages that have no description, most important first.",
+          "Draft one for each: one or two sentences, roughly 120 to 160 characters, saying what the page offers and for whom. Use only facts that are on that page.",
+          "Show the drafts to the owner in one list and correct whatever they correct.",
+          "Enter each approved text in that page's SEO settings, in the description field."
+        ],
+        "custom": [
+          "List the pages that have no description, most important first.",
+          "Draft one for each: one or two sentences, roughly 120 to 160 characters, using only facts that are on that page. No two pages share one.",
+          "Show the drafts to the owner in one list and correct whatever they correct.",
+          "Add each approved text to that page's own head, in the HTML the server sends:\n<meta name=\"description\" content=\"(the approved text)\">",
+          "If a shared head already has one, replace it with a value for each page, so that no page ends up with two."
+        ],
+        "wordpress": [
+          "List the pages that have no description, most important first. WordPress itself has no field for it; an SEO plugin or the theme adds one.",
+          "Draft one for each: one or two sentences, roughly 120 to 160 characters, using only facts that are on that page.",
+          "Show the drafts to the owner in one list and correct whatever they correct.",
+          "Enter each approved text in the SEO plugin's box on that page. If there is no SEO plugin, ask the owner before adding one.",
+          "Clear the site's cache and check the page source."
+        ]
+      },
+      "verify": {
+        "check": "For each page changed run: curl -s \"<page address>?cb=1\" and search for name=\"description\".",
+        "expect": "Exactly one description on each page, with the approved words, and no two pages the same."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "TECH-SECURITY-HEADERS",
+      "category": "technical",
+      "default_title": "Recommended security headers are missing",
+      "why_it_matters": "These are short instructions that help browsers protect your visitors. They are good upkeep more than a direct boost in AI answers.",
+      "lane": "fix-now",
+      "access": ["hosting-or-firewall", "site-code"],
+      "steps": {
+        "any": [
+          "Fetch the homepage's headers and list which of these are missing: Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, X-Frame-Options and Content-Security-Policy.",
+          "Look in the platform's security settings. Many hosted builders set some of these themselves and do not let you add others.",
+          "Add what the platform offers, one at a time, and look at the site after each.",
+          "Record any the platform cannot set. That is a limit of the platform, not something to work around."
+        ],
+        "custom": [
+          "Fetch the homepage's headers and list which are missing. Find where this host sets headers: its settings file, its dashboard or the server's own configuration.",
+          "Add the simple ones first: X-Content-Type-Options: nosniff, and Referrer-Policy: strict-origin-when-cross-origin.",
+          "Ask whether another site shows this one inside a frame, such as a booking partner. If none does, add X-Frame-Options: SAMEORIGIN.",
+          "Add Strict-Transport-Security only when every page works over https. Start with a short time such as max-age=86400 and raise it later. Leave out includeSubDomains and preload unless the owner has confirmed that every subdomain uses https.",
+          "Start a content policy as Content-Security-Policy-Report-Only, which blocks nothing. Watch the browser's console on every page, and enforce it only when nothing the site needs is listed."
+        ],
+        "wordpress": [
+          "Fetch the homepage's headers and list which are missing. Ask the host first: many can add them for you, and that is safer than a plugin or a server file.",
+          "Otherwise look in the security or cache plugin already installed for a headers option. Do not add a second security plugin beside the first.",
+          "Add X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin first. Add X-Frame-Options: SAMEORIGIN if no other site shows this one inside a frame.",
+          "Add Strict-Transport-Security only when every page works over https, starting with a short time such as max-age=86400.",
+          "Leave an enforced Content-Security-Policy to a developer. On WordPress it easily breaks the editor, forms and maps. The report-only form is safe to start with.",
+          "After each one, open the homepage, a form and the admin area, then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -sI \"{site}/\". Then open the site in a browser, use each form and menu, and look at the console.",
+        "expect": "Each header you added appears once, and the site works as before with no new errors in the console."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "SCHEMA-NONE",
+      "category": "schema",
+      "default_title": "No structured data on any page",
+      "why_it_matters": "Structured data is a short, machine-readable description of who you are and what you do. Without it, assistants have to work that out from the text.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Collect the facts from the site itself: exact business name, address of the site, logo, what it does, phone, postal address, and links to its own social profiles. Leave out anything you cannot find, and ask the owner instead of guessing.",
+          "Write one JSON-LD block for the homepage with type Organization, or the closest LocalBusiness type if customers visit or are served in an area. Every fact in it must also be visible on the site.",
+          "Show the block to the owner in plain words: \"this tells machines your name is X and your phone is Y\".",
+          "Look for the platform's custom code or structured data setting, confirm on its help page that the plan allows it, and add the block to the homepage's head.",
+          "Do not add ratings, reviews or awards unless they are shown on the page and the owner has confirmed they are real."
+        ],
+        "custom": [
+          "Collect the facts from the site itself: exact business name, logo address, what it does, phone, postal address, and links to its own social profiles. Leave out anything you cannot find, and ask the owner instead of guessing.",
+          "Write one block for the homepage's head, with only true facts, for example:\n<script type=\"application/ld+json\">\n{\"@context\": \"https://schema.org\", \"@type\": \"Organization\", \"@id\": \"{site}/#organization\", \"name\": \"(exact name)\", \"url\": \"{site}/\"}\n</script>",
+          "Use the closest LocalBusiness type instead of Organization if customers visit the business or are served in an area.",
+          "Put it in the HTML the server sends, not in a script that runs later. If the site has a shared page template, add it there once.",
+          "Do not add ratings, reviews or awards unless they are shown on the page and the owner has confirmed they are real."
+        ],
+        "wordpress": [
+          "Look at the page source for application/ld+json first. An SEO plugin that is installed but not set up may be able to do this without any code.",
+          "If there is an SEO plugin, fill in its site or organization details: name, logo, type of business, social profiles. Use facts from the site and ask the owner about the rest.",
+          "If there is none, write one Organization block, or the closest LocalBusiness type if customers visit, and add it with a code snippets plugin, on the homepage only, in the head.",
+          "Check that the snippet is still active after saving, clear every cache, and look at the page source in a private window. To undo it, switch the snippet off.",
+          "Do not add ratings, reviews or awards unless they are shown on the page and the owner has confirmed they are real."
+        ]
+      },
+      "verify": {
+        "check": "Fetch {site}/ with curl, copy the application/ld+json block and test it at validator.schema.org.",
+        "expect": "One block in the raw HTML that parses with no errors, with a name and address that match what the page shows."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "SCHEMA-ORG-MISSING",
+      "category": "schema",
+      "default_title": "Structured data does not say who the business is",
+      "why_it_matters": "The site has some machine-readable data, but none that names the business behind it. That is the part assistants need to connect the site with you.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "List the structured data the site already has, and what adds it. The new part must not repeat it.",
+          "Collect the facts from the site: exact business name, logo, phone, and links to the business's own profiles. Ask the owner about anything that is missing.",
+          "Fill in the platform's business information settings first. Some builders make the organization data from those.",
+          "If that adds nothing, write one Organization block for the homepage and add it through the custom code setting, if the plan allows it."
+        ],
+        "custom": [
+          "List the structured data the site already has and where in the code it is made.",
+          "Collect the facts from the site: exact business name, logo, phone, and links to the business's own profiles. Ask the owner about anything that is missing.",
+          "Add one Organization to the homepage in the HTML the server sends, with \"@id\": \"{site}/#organization\", \"name\", \"url\", \"logo\", and \"sameAs\" with the full addresses of its own profiles.",
+          "Where other blocks name the business, such as an article's publisher, let them point to the same @id instead of repeating it."
+        ],
+        "wordpress": [
+          "Look at the page source and see which plugin makes the structured data that is there.",
+          "Open that plugin's site or organization settings and fill them in: whether the site stands for an organization or a person, the name, the logo and the social profiles.",
+          "Only if the plugin cannot do it, add one Organization block with a code snippets plugin, on the homepage only. Check that no second Organization appears.",
+          "Clear every cache and look at the page source in a private window."
+        ]
+      },
+      "verify": {
+        "check": "Fetch {site}/ with curl and test the page's structured data at validator.schema.org.",
+        "expect": "Exactly one Organization (or a more exact type of it) with the right name, address and logo, and no errors."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "SCHEMA-LOCALBUSINESS-MISSING",
+      "category": "schema",
+      "default_title": "A local business with no LocalBusiness data",
+      "why_it_matters": "This data tells assistants where you are, when you are open and how to call you. Without it they rely on other sites, which may be out of date.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Confirm the true name, address, phone and opening hours with the owner. The site, the map listing and old directories may disagree, so do not copy them unchecked.",
+          "Choose the most exact type that fits, such as Bakery, Florist or Plumber. The list is at schema.org/LocalBusiness.",
+          "Draft one block with name, url, telephone, address and openingHoursSpecification, using only the confirmed facts. Show it to the owner in plain words.",
+          "Correct the visible page first if it differs, because the data must match what visitors see.",
+          "Add the block in the platform's business settings or its custom code setting, if the plan allows it. For several locations, use one block on each location's page."
+        ],
+        "custom": [
+          "Confirm the true name, address, phone and opening hours with the owner. The site, the map listing and old directories may disagree, so do not copy them unchecked.",
+          "Choose the most exact type that fits, such as Bakery, Florist or Plumber. The list is at schema.org/LocalBusiness.",
+          "Draft one block with name, url, telephone, address and openingHoursSpecification. If the page already has an Organization, make that one the more exact type instead of adding a second.",
+          "Show it to the owner in plain words, and correct the visible page if it differs.",
+          "Add it to the HTML the server sends: on the homepage for one location, or on each location's own page for several."
+        ],
+        "wordpress": [
+          "Confirm the true name, address, phone and opening hours with the owner. The site, the map listing and old directories may disagree, so do not copy them unchecked.",
+          "Look at what the SEO plugin already prints. Some have a local business section, sometimes in the paid version only. Use it if it is there.",
+          "Otherwise draft one block with the most exact type that fits, using only the confirmed facts, and show it to the owner in plain words.",
+          "Add it with a code snippets plugin on the homepage or the location's page only, and check that it does not describe the business a second time in a different way.",
+          "Clear every cache and look at the page source in a private window, and at one other page to see that it is not there too."
+        ]
+      },
+      "verify": {
+        "check": "Fetch the page with curl, test its structured data at validator.schema.org, and compare each fact with the page.",
+        "expect": "One LocalBusiness (or a more exact type) with no errors, whose name, address, phone and hours are the ones the owner confirmed and the page shows."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "SCHEMA-FAQ-MISSING",
+      "category": "schema",
+      "default_title": "The FAQ has no FAQ data",
+      "why_it_matters": "You already answer common questions on the page. Marking them up tells machines which answer belongs to which question.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Fetch the page with curl and check that both the questions and the full answers are in the raw HTML. If the answers are not, fix that first.",
+          "Write one FAQPage block with every question and answer copied word for word from the page.",
+          "Look for a structured data option on the platform's own FAQ block. If there is none, use the custom code setting on that page only.",
+          "Do not promise the owner a special look in Google. Google shows it for few sites, and the point here is to be understood."
+        ],
+        "custom": [
+          "Fetch the page with curl and check that both the questions and the full answers are in the raw HTML. If the answers are not, fix that first.",
+          "Make the FAQPage data from the same source as the visible questions, so that the two cannot drift apart. If the questions are typed into the page, copy them word for word.",
+          "Add one FAQPage block to that page only, in the HTML the server sends, with a Question and an acceptedAnswer for each.",
+          "Escape quotes and tags in the answers properly, then build and test the page.",
+          "Do not promise the owner a special look in Google. Google shows it for few sites, and the point here is to be understood."
+        ],
+        "wordpress": [
+          "Fetch the page with curl and check that both the questions and the full answers are in the raw HTML.",
+          "Look for a structured data option on the FAQ or accordion block in use, or an FAQ block in the SEO plugin. Use one of them, not both.",
+          "If neither has one, write a FAQPage block with the words copied from the page and add it with a code snippets plugin, on that page only.",
+          "Clear every cache, look at the page source in a private window, and check that the block is not on other pages.",
+          "Do not promise the owner a special look in Google. Google shows it for few sites, and the point here is to be understood."
+        ]
+      },
+      "verify": {
+        "check": "Fetch the page with curl, test its structured data at validator.schema.org, and compare it with the visible questions.",
+        "expect": "One FAQPage with no errors, the same number of questions as the page shows, and the same words."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "SCHEMA-INVALID",
+      "category": "schema",
+      "default_title": "Structured data has errors",
+      "why_it_matters": "The site has machine-readable data, but parts of it cannot be read or are wrong. Tools may skip all of it.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Test the page at validator.schema.org and write down each error and the block it is in.",
+          "Find what adds that block: the platform itself, an app, or custom code. Fix it there, because a copy elsewhere would leave the bad one in place.",
+          "Correct the fault. Common ones are a comma too many, curly quotes instead of straight ones, a missing bracket, and the same business described twice.",
+          "If an app makes the bad block, look for its update or its settings, or ask its support.",
+          "If a fact is wrong, ask the owner for the right one. Never fill a gap with a guess."
+        ],
+        "custom": [
+          "Test the page at validator.schema.org and write down each error and the block it is in.",
+          "Find where the block is made in the code. If it is put together from pieces of text, build it as an object and let the language's JSON function write it, so that quotes and commas are always right.",
+          "Remove second copies of the same thing, and data about things the page does not show.",
+          "If a fact is wrong, ask the owner for the right one. Never fill a gap with a guess.",
+          "Build, then test the finished HTML and not only the source."
+        ],
+        "wordpress": [
+          "Test the page at validator.schema.org and write down each error and the block it is in.",
+          "Find what adds that block: the SEO plugin, another plugin, the theme, or a code snippet. The block often names its maker.",
+          "If two of them describe the same thing, keep the more complete one and switch the structured data option off in the other.",
+          "Correct a snippet by hand. Look for curly quotes, which the visual editor puts in by itself and which break the data.",
+          "If a fact is wrong, ask the owner for the right one. Then clear every cache and test again."
+        ]
+      },
+      "verify": {
+        "check": "Test each corrected page at validator.schema.org, and compare the facts with the page.",
+        "expect": "No errors, each thing described once, and every fact matches the page."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "CITE-FAQ-ANSWERS-NOT-IN-HTML",
+      "category": "ai_citability",
+      "default_title": "FAQ answers are missing from the page's HTML",
+      "why_it_matters": "Visitors can open your answers with a click, but many AI crawlers see only the questions. Your best material for being quoted is invisible to them.",
+      "lane": "fix-now",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Fetch the page with curl and search for the first words of each answer. Write down which are missing.",
+          "Replace the FAQ widget with the platform's own accordion or with plain headings and paragraphs, using the same words. Check that the new one prints its answers in the page.",
+          "Compare old and new so that no question is lost, then remove the old widget.",
+          "Open the page on a phone and on a computer and try each question."
+        ],
+        "custom": [
+          "Fetch the page with curl and search for the first words of each answer. Write down which are missing.",
+          "Change the accordion so that every answer is always in the page and only hidden from view until it is opened. The HTML details and summary elements do this without any script.",
+          "If the whole page is built by script, the answers will only appear once pages are sent as finished HTML. Do that first, then check this again.",
+          "Keep the owner's words as they are, and check that the accordion still works with a keyboard."
+        ],
+        "wordpress": [
+          "Fetch the page with curl and search for the first words of each answer. Write down which are missing.",
+          "Look in the settings of the FAQ plugin or page builder widget for an option that loads answers on click, and choose the one that prints them in the page.",
+          "If there is no such option, rebuild the FAQ with WordPress's own Details block or plain headings and paragraphs, using the same words. Keep the old one until the new one is checked.",
+          "Clear the page builder's own cache as well as the site's cache, then fetch the page again."
+        ]
+      },
+      "verify": {
+        "check": "Run: curl -s \"<page address>?cb=1\" and search for the last words of each answer.",
+        "expect": "Every answer is in the raw HTML in full, and each question still opens and closes in a browser."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "CITE-NO-ANSWER-BLOCKS",
+      "category": "ai_citability",
+      "default_title": "No short answers an assistant could quote",
+      "why_it_matters": "Assistants quote passages that answer one question completely. Your pages do not have such passages yet, so there is little to pick up.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Ask the owner for the five questions customers ask most. Their list beats any guess.",
+          "Draft one answer for each, roughly 40 to 60 words, that makes sense on its own: name the business and the service instead of \"we\" and \"it\".",
+          "Use only facts from the site or from the owner. Mark every gap, such as a price or a time, as a question for the owner.",
+          "Show the drafts to the owner and correct whatever they correct.",
+          "Place each approved answer under a heading that is the question, on the page it belongs to, as ordinary text."
+        ],
+        "custom": [
+          "Ask the owner for the five questions customers ask most. Their list beats any guess.",
+          "Draft one answer for each, roughly 40 to 60 words, that makes sense on its own: name the business and the service instead of \"we\" and \"it\".",
+          "Use only facts from the site or from the owner. Mark every gap, such as a price or a time, as a question for the owner.",
+          "Show the drafts to the owner and correct whatever they correct.",
+          "Add each approved answer under a heading that is the question, on the page it belongs to, and check that it is in the HTML the server sends."
+        ],
+        "wordpress": [
+          "Ask the owner for the five questions customers ask most. Their list beats any guess.",
+          "Draft one answer for each, roughly 40 to 60 words, that makes sense on its own: name the business and the service instead of \"we\" and \"it\".",
+          "Use only facts from the site or from the owner. Mark every gap, such as a price or a time, as a question for the owner.",
+          "Put the drafts in a copy of the page saved as a draft, or in a document, and show the owner.",
+          "After approval, add each one with a heading block for the question and a paragraph block for the answer, then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Fetch the page with curl and read each answer by itself, without the rest of the page.",
+        "expect": "Each approved answer is in the raw HTML under its question, and makes sense to someone who has never seen the site."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "EEAT-NO-AUTHOR",
+      "category": "content_eeat",
+      "default_title": "Content has no named author",
+      "why_it_matters": "People and search engines trust advice more when a real, qualified person stands behind it. Nobody is named on these pages.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Ask the owner who wrote or checked each article, and whether that person agrees to be named. Never invent a person or put a name on work they did not see.",
+          "Ask for the facts for a short biography: role, training, licences, years of experience. Use only what the owner confirms.",
+          "Draft a byline for each article and one short biography page or box. Show both to the owner and to the person named.",
+          "After approval, add the byline as visible text near the title, linked to the biography."
+        ],
+        "custom": [
+          "Ask the owner who wrote or checked each article, and whether that person agrees to be named. Never invent a person or put a name on work they did not see.",
+          "Ask for the facts for a short biography: role, training, licences, years of experience. Use only what the owner confirms.",
+          "Draft the byline and the biography page, and show both to the owner and to the person named.",
+          "After approval, add an author field to the article template so that new articles get one too, linked to the biography.",
+          "If the articles have structured data, set its author to the same person, with the address of the biography page."
+        ],
+        "wordpress": [
+          "Ask the owner who wrote or checked each article, and whether that person agrees to be named. Never invent a person or put a name on work they did not see.",
+          "Ask for the facts for a short biography: role, training, licences, years of experience. Use only what the owner confirms, and show them the text.",
+          "Look at the author each post has now. It is often \"admin\". Create a user for the real person with the Author role, or use the theme's or SEO plugin's author options.",
+          "After approval, set the right author on each post, fill in the biography in the user's profile, and switch on the theme's byline.",
+          "Check that the page does not show a login name, then clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Fetch each article with curl and look for the byline. Open the link to the biography.",
+        "expect": "A real person's name the owner approved on each article, linked to a biography that holds only confirmed facts."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "EEAT-ABOUT-WEAK",
+      "category": "content_eeat",
+      "default_title": "The site does not say who is behind the business",
+      "why_it_matters": "Customers want to know who they are dealing with, and assistants look for the same thing. At the moment the site does not tell them.",
+      "lane": "draft-for-approval",
+      "access": ["site-code", "cms-admin"],
+      "steps": {
+        "any": [
+          "Ask the owner for the facts: who runs the business, since when, what they are trained in, where they work, how to reach them, and one true story of why they started.",
+          "Draft the About page from those answers only. Leave a marked gap for anything missing. Never write reviews, awards, licences or staff yourself.",
+          "Ask the owner for real photos of the people and the place. Do not use stock photos or made-up pictures as if they were them.",
+          "Show the draft to the owner and correct whatever they correct.",
+          "After approval, publish the page and link it from the main menu and the footer."
+        ],
+        "custom": [
+          "Ask the owner for the facts: who runs the business, since when, what they are trained in, where they work, how to reach them, and one true story of why they started.",
+          "Draft the About page from those answers only. Leave a marked gap for anything missing. Never write reviews, awards, licences or staff yourself.",
+          "Ask the owner for real photos of the people and the place. Do not use stock photos or made-up pictures as if they were them.",
+          "Build the page on a branch or a preview address and show it to the owner.",
+          "After approval, publish it, link it from the main menu and the footer, and add it to the sitemap. Check that its text is in the HTML the server sends."
+        ],
+        "wordpress": [
+          "Ask the owner for the facts: who runs the business, since when, what they are trained in, where they work, how to reach them, and one true story of why they started.",
+          "Draft the About page from those answers only. Leave a marked gap for anything missing. Never write reviews, awards, licences or staff yourself.",
+          "Ask the owner for real photos of the people and the place. Do not use stock photos or made-up pictures as if they were them.",
+          "Save it as a draft page in WordPress and show the owner the preview. For an existing page, work on a copy.",
+          "After approval, publish it, add it to the menu and the footer, and clear the site's cache."
+        ]
+      },
+      "verify": {
+        "check": "Fetch the About page with curl, and follow the link to it from the homepage.",
+        "expect": "The page opens from the menu, names a real person, and every fact on it is one the owner confirmed."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "BRAND-FEW-THIRD-PARTY-MENTIONS",
+      "category": "brand_authority",
+      "default_title": "Few other sites mention the business",
+      "why_it_matters": "Assistants trust a business more when independent sources mention it. This takes months and cannot be done from inside the website.",
+      "lane": "owner-task",
+      "access": ["none"],
+      "steps": {
+        "any": [
+          "Search for the exact business name yourself, and ask the owner which mentions, memberships and profiles already exist. A search can miss things.",
+          "Make a list for the owner of places that fit this business: its trade association, the local chamber of commerce, suppliers and partners, local news, and podcasts or newsletters its customers follow.",
+          "Draft a short, true description of the business for the owner to use everywhere, and one message they can send to the first three places on the list. The owner sends it.",
+          "Suggest that the owner asks happy customers for an honest review on the site those customers already use. Never write reviews, buy them, or offer something in return.",
+          "If the owner has something worth telling, such as figures from their own work, offer to help write it up for a site that takes such pieces."
+        ],
+        "custom": [
+          "Search for the exact business name yourself, and ask the owner which mentions, memberships and profiles already exist. A search can miss things.",
+          "Make a list for the owner of places that fit this business: its trade association, the local chamber of commerce, suppliers and partners, local news, and podcasts or newsletters its customers follow.",
+          "Draft a short, true description of the business for the owner to use everywhere, and one message they can send to the first three places on the list. The owner sends it.",
+          "Suggest that the owner asks happy customers for an honest review on the site those customers already use. Never write reviews, buy them, or offer something in return.",
+          "When new profiles exist, add their addresses to \"sameAs\" in the homepage's structured data."
+        ],
+        "wordpress": [
+          "Search for the exact business name yourself, and ask the owner which mentions, memberships and profiles already exist. A search can miss things.",
+          "Make a list for the owner of places that fit this business: its trade association, the local chamber of commerce, suppliers and partners, local news, and podcasts or newsletters its customers follow.",
+          "Draft a short, true description of the business for the owner to use everywhere, and one message they can send to the first three places on the list. The owner sends it.",
+          "Suggest that the owner asks happy customers for an honest review on the site those customers already use. Never write reviews, buy them, or offer something in return.",
+          "When new profiles exist, add their addresses to the social profiles in the SEO plugin's settings."
+        ]
+      },
+      "verify": {
+        "check": "After a month or two, open each new mention by its address and note the date.",
+        "expect": "A list of real pages on other sites that name the business correctly. Do not count a page you have not opened."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "BRAND-GBP-MISSING-OR-UNCLAIMED",
+      "category": "brand_authority",
+      "default_title": "No claimed Google Business Profile was found",
+      "why_it_matters": "This is the listing behind Google Maps and many local answers. If nobody manages it, wrong hours or a wrong phone number can stay up for years.",
+      "lane": "owner-task",
+      "access": ["google-business-profile"],
+      "steps": {
+        "any": [
+          "Confirm with the owner whether a profile already exists and which Google account manages it. Confirm the true name, address, phone and hours at the same time.",
+          "Have the owner search Google Maps for the business name and the address. If a profile is there but not theirs, they choose the option to claim it. They do not make a second one.",
+          "Check that the business qualifies: it has to meet customers in person, at its place or at theirs. An online-only business does not qualify.",
+          "The owner signs in at business.google.com and follows Google's own steps to verify. Only they can do this, and Google decides which way is offered.",
+          "Prepare the text for them: exact name with no added keywords, the closest category, hours, phone, website and a short true description."
+        ],
+        "custom": [
+          "Confirm with the owner whether a profile already exists and which Google account manages it. Confirm the true name, address, phone and hours at the same time.",
+          "Have the owner search Google Maps for the business name and the address. If a profile is there but not theirs, they claim it. They do not make a second one.",
+          "Check that the business qualifies: it has to meet customers in person, at its place or at theirs. An online-only business does not qualify.",
+          "The owner signs in at business.google.com and follows Google's own steps to verify. Prepare the text for them: exact name with no added keywords, category, hours, phone and website.",
+          "Make the site's contact page and structured data show the same facts, letter for letter."
+        ],
+        "wordpress": [
+          "Confirm with the owner whether a profile already exists and which Google account manages it. Confirm the true name, address, phone and hours at the same time.",
+          "Have the owner search Google Maps for the business name and the address. If a profile is there but not theirs, they claim it. They do not make a second one.",
+          "Check that the business qualifies: it has to meet customers in person, at its place or at theirs. An online-only business does not qualify.",
+          "The owner signs in at business.google.com and follows Google's own steps to verify. Prepare the text for them: exact name with no added keywords, category, hours, phone and website.",
+          "Make the contact page, the footer and the SEO plugin's business details show the same facts, letter for letter."
+        ]
+      },
+      "verify": {
+        "check": "Open Google Maps in a private window and search for the exact business name.",
+        "expect": "One profile, without the \"claim this business\" link, showing the facts the owner confirmed."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "BRAND-LISTINGS-INCONSISTENT",
+      "category": "brand_authority",
+      "default_title": "Listings disagree about the name, address or phone",
+      "why_it_matters": "Assistants compare what different sites say about you. When the details disagree, they may repeat the wrong one or trust none of them.",
+      "lane": "owner-task",
+      "access": ["third-party-listing"],
+      "steps": {
+        "any": [
+          "Confirm the true name, address, phone and hours with the owner, then find the source record the directories copy from and fix that first. It may be a licence register, a data provider or the map profile. A listing corrected before its source is often overwritten again.",
+          "Make a table for the owner: each listing, its address, what it says now, what it should say, and who can change it.",
+          "The owner signs in to each listing and corrects it, starting with the map profile and the ones customers use most.",
+          "Re-check every listing, also the ones already marked correct. A listing that was right last month may have been overwritten since.",
+          "Ask for second copies of the same business to be merged or removed through the directory's own form."
+        ],
+        "custom": [
+          "Confirm the true name, address, phone and hours with the owner, then find the source record the directories copy from and fix that first. It may be a licence register, a data provider or the map profile.",
+          "Correct the business's own site next: contact page, footer and structured data, all from one place in the code if possible.",
+          "Make a table for the owner: each listing, its address, what it says now, what it should say, and who can change it. The owner makes the changes.",
+          "Re-check every listing, also the ones already marked correct. A listing that was right last month may have been overwritten since."
+        ],
+        "wordpress": [
+          "Confirm the true name, address, phone and hours with the owner, then find the source record the directories copy from and fix that first. It may be a licence register, a data provider or the map profile.",
+          "Correct the business's own site next: contact page, footer or widgets, and the SEO plugin's business details.",
+          "Make a table for the owner: each listing, its address, what it says now, what it should say, and who can change it. The owner makes the changes.",
+          "Re-check every listing, also the ones already marked correct. A listing that was right last month may have been overwritten since."
+        ]
+      },
+      "verify": {
+        "check": "Open every listing in a private window, and again about four weeks later.",
+        "expect": "The same confirmed name, address and phone on all of them both times. If one has changed back, its source record is still wrong."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "PLAT-SEARCH-CONSOLE-NOT-SET-UP",
+      "category": "platform_optimization",
+      "default_title": "Google Search Console is not set up",
+      "why_it_matters": "This free tool from Google shows which of your pages it has listed and what stops the others. Without it you are guessing.",
+      "lane": "owner-task",
+      "access": ["search-console"],
+      "steps": {
+        "any": [
+          "Ask the owner, and anyone who built the site, whether it already exists and under which Google account. Often it does.",
+          "If not, the owner signs in at search.google.com/search-console with an account the business will keep, not a freelancer's.",
+          "They add the site and prove it is theirs with one of the ways Google offers. Many builders have a field for Google's code; a record at the domain company covers every form of the address.",
+          "They submit the sitemap's address under Sitemaps, then invite you as a user if you are to help."
+        ],
+        "custom": [
+          "Ask the owner, and anyone who built the site, whether it already exists and under which Google account. Often it does.",
+          "If not, the owner signs in at search.google.com/search-console with an account the business will keep, not a freelancer's.",
+          "They add the site as a domain and get a TXT record. Whoever manages the domain adds that record beside the existing ones and leaves it there. Alternatively they give you the meta tag, and you add it to the homepage's head.",
+          "They submit the sitemap's address under Sitemaps, then invite you as a user if you are to help."
+        ],
+        "wordpress": [
+          "Ask the owner, and anyone who built the site, whether it already exists and under which Google account. A plugin such as Site Kit may already be connected.",
+          "If not, the owner signs in at search.google.com/search-console with an account the business will keep, not a freelancer's.",
+          "They add the site and choose the meta tag. The code from it goes into the SEO plugin's field for Google verification. A record at the domain company works too.",
+          "They submit the address of the sitemap that really exists under Sitemaps, then invite you as a user if you are to help."
+        ]
+      },
+      "verify": {
+        "check": "The owner opens the property and looks at Sitemaps and at the page indexing report. New data can take some days.",
+        "expect": "The property is verified under the business's own account, and the sitemap was read without an error."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    },
+    {
+      "id": "PLAT-BING-WEBMASTER-NOT-SET-UP",
+      "category": "platform_optimization",
+      "default_title": "Bing Webmaster Tools is not set up",
+      "why_it_matters": "Bing's results feed Microsoft Copilot and are used by other assistants too. This free tool shows whether Bing has your pages.",
+      "lane": "owner-task",
+      "access": ["bing-webmaster"],
+      "steps": {
+        "any": [
+          "Ask the owner whether it already exists and under which account.",
+          "If not, the owner signs in at bing.com/webmasters with an account the business will keep.",
+          "If Google Search Console is set up, they can import the site from there, which avoids proving ownership again. They read what access Bing asks for before agreeing.",
+          "Otherwise they add the site by hand and prove it is theirs with one of the ways Bing offers, then submit the sitemap's address."
+        ],
+        "custom": [
+          "Ask the owner whether it already exists and under which account.",
+          "If not, the owner signs in at bing.com/webmasters with an account the business will keep. If Google Search Console is set up, they can import the site from there.",
+          "Otherwise they choose the meta tag or the XML file, and you add it to the homepage's head or to the folder whose files are copied to the site unchanged.",
+          "They submit the sitemap's address."
+        ],
+        "wordpress": [
+          "Ask the owner whether it already exists and under which account.",
+          "If not, the owner signs in at bing.com/webmasters with an account the business will keep. If Google Search Console is set up, they can import the site from there.",
+          "Otherwise they choose the meta tag, and its code goes into the SEO plugin's field for Bing verification.",
+          "They submit the address of the sitemap that really exists."
+        ]
+      },
+      "verify": {
+        "check": "The owner opens the site in Bing Webmaster Tools and looks at Sitemaps. New data can take some days.",
+        "expect": "The site is verified under the business's own account, and the sitemap was read without an error."
+      },
+      "recipe_checked": { "any": null, "custom": null, "wordpress": null }
+    }
+  ]
+}

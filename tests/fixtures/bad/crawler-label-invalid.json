@@ -1,0 +1,157 @@
+{
+  "_comment": "Fictional business. Broken on purpose, in one place only: a crawler row has an evidence label that does not exist.",
+  "schema_version": "1",
+  "audit": {
+    "url": "https://www.example.com",
+    "brand_name": "Harbor Lane Bakery",
+    "date": "2026-01-15",
+    "business_type": "Local Business",
+    "pages_analyzed": 6,
+    "measurement_mode": "raw-html",
+    "fetched_as": "a normal browser user-agent",
+    "site_platform": {
+      "name": "custom",
+      "evidence": "The homepage loads one bundled script and has none of the known builders' file addresses."
+    },
+    "tool": "the assistant that ran the audit"
+  },
+  "scores": {
+    "overall": 41,
+    "categories": {
+      "ai_citability": {
+        "score": 40,
+        "carried_forward": false
+      },
+      "brand_authority": {
+        "score": 30,
+        "carried_forward": false
+      },
+      "content_eeat": {
+        "score": 50,
+        "carried_forward": false
+      },
+      "technical": {
+        "score": 60,
+        "carried_forward": false
+      },
+      "schema": {
+        "score": 20,
+        "carried_forward": false
+      },
+      "platform_optimization": {
+        "score": 40,
+        "carried_forward": false
+      }
+    },
+    "platforms": {
+      "google_aio": 45,
+      "chatgpt": 38,
+      "perplexity": 40,
+      "gemini": 42,
+      "bing_copilot": 36
+    }
+  },
+  "crawler_access": {
+    "GPTBot": {
+      "status": "Allowed",
+      "platform": "ChatGPT",
+      "recommendation": "No change needed.",
+      "evidence_label": "seen"
+    },
+    "Google-Extended": {
+      "status": "Blocked",
+      "platform": "Gemini",
+      "recommendation": "Ask the owner whether this block is on purpose.",
+      "evidence_label": "measured"
+    }
+  },
+  "executive_summary": "The site loads quickly and its pages can be read by AI crawlers. It has no structured data, so an assistant has to guess what the business is. Adding it is the first fix.",
+  "quick_wins": [
+    "Add organization data \u2014 one block of code on the homepage that says who the business is"
+  ],
+  "not_measured": [
+    "Core Web Vitals",
+    "rendering in a browser"
+  ],
+  "findings": [
+    {
+      "id": "TECH-SITEMAP-MISSING",
+      "title": "No sitemap",
+      "severity": "medium",
+      "category": "technical",
+      "evidence_label": "measured",
+      "evidence": "/sitemap.xml answers 404 and robots.txt names no sitemap.",
+      "pages": [
+        "https://www.example.com/sitemap.xml"
+      ],
+      "why_it_matters": "A sitemap is the list search engines use to find your pages.",
+      "description": "No sitemap at the usual addresses and no Sitemap line in robots.txt."
+    },
+    {
+      "id": "SCHEMA-NONE",
+      "title": "No structured data on any page",
+      "severity": "high",
+      "category": "schema",
+      "evidence_label": "measured",
+      "evidence": "0 of 6 pages contain an application/ld+json block. The same check found one on a page known to have it.",
+      "pages": [
+        "https://www.example.com/"
+      ],
+      "why_it_matters": "Assistants look for a short, machine-readable description of a business. Without one they have to guess.",
+      "description": "None of the 6 pages read has JSON-LD in its raw HTML."
+    },
+    {
+      "id": "CUSTOM-CONTENT-OPENING-HOURS-CONFLICT",
+      "title": "Two pages give different opening hours",
+      "severity": "medium",
+      "category": "content_eeat",
+      "evidence_label": "measured",
+      "evidence": "The contact page says 7 to 3. The homepage footer says 8 to 4.",
+      "pages": [
+        "https://www.example.com/",
+        "https://www.example.com/contact"
+      ],
+      "why_it_matters": "An assistant that finds two answers may give a customer the wrong one.",
+      "description": "The footer and the contact page disagree on opening hours. The audit does not know which is right.",
+      "fix": {
+        "lane": "draft-for-approval",
+        "access": [
+          "site-code"
+        ],
+        "steps": [
+          "Ask the owner which hours are right.",
+          "Draft the change for the page that is wrong and show it to the owner."
+        ],
+        "verify": {
+          "check": "Read the hours on both pages in the raw HTML.",
+          "expect": "Both pages show the hours the owner confirmed."
+        }
+      }
+    },
+    {
+      "id": "PLAT-SEARCH-CONSOLE-NOT-SET-UP",
+      "title": "Nobody knows whether Google Search Console is set up",
+      "severity": "medium",
+      "category": "platform_optimization",
+      "evidence_label": "measured",
+      "evidence": "No verification tag on the homepage. The owner did not know.",
+      "pages": [],
+      "why_it_matters": "It is the only place Google tells you which pages it has listed.",
+      "description": "No verification tag was found in the homepage head."
+    },
+    {
+      "id": "CUSTOM-TECH-HTTPS-OK",
+      "title": "The site is served over HTTPS",
+      "severity": "pass",
+      "category": "technical",
+      "evidence_label": "measured",
+      "evidence": "The http address redirects to https with a 301.",
+      "pages": [
+        "https://www.example.com/"
+      ],
+      "why_it_matters": "Visitors and crawlers reach a secure copy of the site.",
+      "description": "http redirects to https on every page read.",
+      "fix": null
+    }
+  ]
+}

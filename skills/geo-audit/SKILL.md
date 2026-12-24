@@ -24,6 +24,14 @@ Traditional SEO optimizes for search engine rankings. GEO optimizes for AI citat
 
 ## Audit Workflow
 
+> **Read the measurement rules first:** `~/.claude/skills/geo-audit/MEASUREMENT-RULES.md` (21 rules).
+> Every finding carries one evidence word: measured, search-based, assumed, or could not verify.
+> Never score a bot-challenge page, never report an unverified result as a pass, and say "could not verify" when a check fails.
+> Pass these rules to every subagent in Phase 2; recompute the composite before reporting.
+> Run the fetcher's verify mode first: `python3 ~/.claude/skills/geo/scripts/fetch_page.py <url> verify`.
+> If `page.content_measured` is false or `page.warning` is set, stop and report that page as "could not verify" with the reason from `page.warning`; never score content from that response. Every other mode (`page`, `blocks`, `robots`, `llms`, `sitemap`, `full`) carries the same `warning` signal.
+> If `page.caution` is set (`page.possible_block_page` is true), the page may be a block page served with a normal status: do not report its noindex or thin content as a site finding until it is confirmed in a real browser.
+
 ### Phase 1: Discovery and Reconnaissance
 
 **Step 1: Fetch Homepage and Detect Business Type**

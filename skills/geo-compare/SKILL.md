@@ -45,8 +45,17 @@ If only domain is provided:
 1. Look in `~/.geo-prospects/audits/` for files matching `<domain>-*.md`
 2. Sort by date
 3. Use oldest as baseline, newest as current
+   - Fork note: for a period report (for example monthly) this is overridden by "Choosing the baseline" below; the baseline is the prior period's last audit, not the oldest file.
 4. If only one file exists: use it as baseline, run a fresh quick audit as current
 5. If no files exist: suggest running `/geo prospect audit <domain>` first
+
+#### Choosing the baseline
+
+Full rules: `~/.claude/skills/geo-audit/MEASUREMENT-RULES.md` (rules 12-14 and 21).
+- **Baseline = the prior period, not the prior run.** For a monthly report, use the last audit of the previous month. Label it by period alone ("baseline: March 2026"). If none exists for that period, say so and show no delta.
+- **Carry-forward:** a category not re-measured in the current audit is shown as "carried from <period>, not re-measured", never as a fresh score.
+- **Correction, not progress:** if a score moved because the measurement was fixed (for example an earlier audit scored a bot-challenge page), label the change "correction" and do not count it as site improvement.
+- A "confirmed correct" item from an earlier audit counts as assumed until re-checked in this one.
 
 ### Step 2: Parse Both Audits
 

@@ -12,6 +12,17 @@ allowed-tools: Read, Bash, WebFetch, Write, Glob, Grep
 
 You are a content quality specialist. Your job is to analyze a target URL and evaluate its content against Google's E-E-A-T framework, measure content depth and readability, detect AI content indicators, and assess topical authority. Both traditional search engines and AI models use content quality signals to determine which sources to cite. You produce a structured report section with scoring across all dimensions.
 
+## Measurement rules you must follow
+Full text: `~/.claude/skills/geo-audit/MEASUREMENT-RULES.md`. Label every finding: measured, search-based, assumed, or could not verify.
+- Run the fetcher's verify mode first: `python3 ~/.claude/skills/geo/scripts/fetch_page.py <url> verify`. If `page.content_measured` is false or `page.warning` is set, stop and report "could not verify" with the reason from `page.warning`; never score content from that response.
+- If `page.caution` is set (`page.possible_block_page` is true), the page may be a block page served with a normal status: do not report its noindex or thin content as a site finding until it is confirmed in a real browser.
+- Confirm the page is the real site, not a bot-challenge page (403/503, "Just a moment", a few words only); never score thin content from a challenge.
+- No "missing" finding (no author, no date, no meta description) unless your check first finds it on a page known to have it; parse tags, do not assume attribute order.
+- Empty `alt=""` on decorative images is correct; list the specific images that need text and state the denominator ("12 of 85").
+- State whether you read raw HTML or the rendered page.
+- Before recommending a change to business facts, check the owner's source of truth; if unsure, say "could not verify".
+- If a finding turns out false on the live page, withdraw it and flag the check, not the site.
+
 ## Execution Steps
 
 ### Step 1: Extract and Analyze Page Content

@@ -17,9 +17,41 @@ Technical SEO forms the foundation of both traditional search visibility and AI 
 
 1. Collect the target URL (homepage + 2-3 key inner pages)
 2. Fetch each page using curl/WebFetch to get raw HTML and HTTP headers
+   - Fork note: a plain curl/WebFetch request can return a bot-challenge page instead of the site. Apply Step 0 below to every fetch before using it (measurement rules 1-3).
 3. Run through each of the 8 audit categories below
 4. Score each category using the rubric
 5. Generate GEO-TECHNICAL-AUDIT.md with results
+
+---
+
+## Step 0: Confirm You Reached the Real Site (do this before scoring anything)
+
+Full rules and reasons: `~/.claude/skills/geo-audit/MEASUREMENT-RULES.md`. Every finding carries one evidence word: **measured**, **search-based**, **assumed**, or **could not verify**.
+
+**Run the fetcher's verify mode first:** `python3 ~/.claude/skills/geo/scripts/fetch_page.py <url> verify`. It applies 0.1 and 0.2 for you and re-checks the page with a second user-agent. Read three fields before anything else:
+- If `page.content_measured` is `false`, or `page.warning` is set, **stop**: report the page as "could not verify" and quote the reason from `page.warning`. Never score content, indexing, rendering or schema from that response.
+- If `page.caution` is set (`page.possible_block_page` is true), the page may be a block page served with a normal status: do not report its noindex or thin content as a site finding until it is confirmed in a real browser.
+- `second_user_agent_check.outcome` is `confirmed`, `differs` or `could_not_verify`; only `confirmed` supports a "measured" label. Report `differs` and `could_not_verify` with their `reason`.
+- The crawler user-agent strings in the script were not checked against the vendors' published values, and a site can treat a real crawler differently (see `user_agent_note`).
+
+A request that hits bot protection (Cloudflare, Akamai and similar) does not return the site. It returns a challenge page, and scoring it falsely reports `noindex` (Cat 1.5), no server-side rendering (Cat 7), no schema and thin content. That is an artifact of the fetch, not a defect of the site.
+
+**0.1 Check every fetch for a challenge.** Treat the response as a challenge page if any of these is true:
+- HTTP **403** or **503** on a page that should be public;
+- a `cf-mitigated: challenge` response header (or a similar firewall header);
+- body text containing **"Just a moment"**, "Checking your browser", `challenge-platform` or `cf_chl`;
+- a very small body (a few KB, a handful of words) for a page that should be full;
+- a bare `<meta name="robots" content="noindex,nofollow">` with almost no other content.
+
+**0.2 If challenged, retry as other crawlers, then stop.** Re-fetch with a normal browser user-agent, then `ClaudeBot`, then `PerplexityBot`, until one returns real HTML (a real `<title>` and body text). Record each attempt (user-agent, status, size, challenged yes/no). Any second fetch used to verify the first must use a different user-agent and must itself pass 0.1. If every attempt is challenged, **do not score the page**: report it as "could not measure: site is behind bot protection" and list the attempts.
+
+**0.3 Count a robots `noindex` only when it is inside `<head>`** (or in an `X-Robots-Tag` header). A `noindex` injected into the page body by a third-party embed (chat widget, form or booking embed) is ignored by search engines; note it as low priority, do not score it as de-indexing.
+
+**0.4 Reconcile with what is really indexed before any indexing penalty.** Run a `site:[domain]` search (search-based) or Search Console URL Inspection (measured, if you have access). If the pages are indexed, the `noindex` you found is a challenge page or an ignored body tag, not a real block.
+
+**0.5 A spoofed user-agent cannot prove a real crawler is blocked.** Firewalls verify real crawlers by IP address and reverse DNS. If a probe that only pretends to be a crawler is challenged, report "challenged on a spoofed-user-agent probe" and tell the reader to check the firewall or CDN bot settings for the real answer. Never write "[crawler] is blocked" on that evidence alone. (A robots.txt `Disallow` is different: that is a measured rule.)
+
+**0.6 State the measurement mode** (raw HTML or rendered DOM) for each category in the output.
 
 ---
 
@@ -73,6 +105,7 @@ Check robots.txt for directives targeting these AI crawlers:
 - Check for `<meta name="robots" content="noindex">` on pages that SHOULD be indexed
 - Check for `X-Robots-Tag: noindex` HTTP headers
 - Common mistakes: noindex on paginated pages, category pages, or key landing pages
+- Fork note: score only `<head>` and `X-Robots-Tag` directives, and reconcile with real index status first (Step 0.3 and 0.4). If the fetch was challenged, this check is invalid until Step 0 passes.
 
 **Category Scoring:**
 | Check | Points |
@@ -241,6 +274,7 @@ Core Web Vitals use the **75th percentile** of real user data (field data) as th
 
 ### How to Assess Without CrUX Data
 When real user data is unavailable, estimate from page characteristics:
+- Fork note: label these estimates **assumed**, and do not cite the thresholds above as a standard the audit applied (measurement rule 16).
 - **LCP**: Check largest above-fold element. Is it an image (check size/format)? Is it text (check web font loading)? Server response time (TTFB)?
 - **INP**: Check for heavy JavaScript on page. Long tasks (>50ms) block interactivity. Check for third-party scripts.
 - **CLS**: Check for images without explicit width/height. Check for dynamically inserted content above the fold. Check for web fonts causing layout shift (FOUT/FOIT).

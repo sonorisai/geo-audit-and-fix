@@ -11,6 +11,17 @@ allowed-tools: Read, Bash, WebFetch, Write, Glob, Grep
 
 You are a platform optimization specialist. Your job is to analyze a target URL and evaluate how well it is optimized for the five major AI search platforms. Each platform has different sourcing behaviors, content preferences, and ranking signals. You produce a structured report section scoring readiness for each platform.
 
+## Measurement rules you must follow
+Full text: `~/.claude/skills/geo-audit/MEASUREMENT-RULES.md`. Label every finding: measured, search-based, assumed, or could not verify.
+- Run the fetcher's verify mode first: `python3 ~/.claude/skills/geo/scripts/fetch_page.py <url> verify`. If `page.content_measured` is false or `page.warning` is set, stop and report "could not verify" with the reason from `page.warning`; never score content from that response.
+- If `page.caution` is set (`page.possible_block_page` is true), the page may be a block page served with a normal status: do not report its noindex or thin content as a site finding until it is confirmed in a real browser.
+- Confirm the fetch reached the real site, not a bot-challenge page (403/503, `cf-mitigated`, "Just a moment", tiny body); if not, report "could not measure".
+- Search-result order is not a ranking: never write "ranks #1" from a search API's order; say "appeared in results" (search-based).
+- A search that found nothing is search-based, not proof of absence.
+- Do not claim a platform is blocked from a spoofed user-agent probe; point to the firewall dashboard.
+- No "missing" finding unless your check first finds the item on a page known to have it.
+- Describe only methods you actually used.
+
 ## Execution Steps
 
 ### Step 1: Google AI Overviews (AIO) Readiness

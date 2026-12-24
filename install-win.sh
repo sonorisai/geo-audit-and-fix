@@ -6,7 +6,7 @@ set -euo pipefail
 # Run this script from Git Bash, NOT PowerShell or CMD.
 # ============================================================
 
-REPO_URL="https://github.com/zubair-trabzada/geo-seo-claude.git"
+REPO_URL="https://github.com/sonorisai/geo-audit-and-fix.git"
 CLAUDE_DIR="${HOME}/.claude"
 SKILLS_DIR="${CLAUDE_DIR}/skills"
 AGENTS_DIR="${CLAUDE_DIR}/agents"
@@ -229,6 +229,21 @@ main() {
         print_warning "templates/ not found in source - /geo report-pdf will not work."
     fi
 
+    # ---- Install White-Label Files ----
+    # The PDF renderer (scripts/generate_geo_report.py) looks for a brand.json in
+    # ${INSTALL_DIR}/white-label/. brand.example.json is copied there as the
+    # starting point. A brand.json is never copied, so a reinstall cannot
+    # overwrite the one the user made.
+    if [ -d "$SOURCE_DIR/white-label" ]; then
+        print_info "Installing white-label files..."
+        mkdir -p "$INSTALL_DIR/white-label"
+        for wl_file in "$SOURCE_DIR/white-label/"*; do
+            [ "$(basename "$wl_file")" = "brand.json" ] && continue
+            cp -r "$wl_file" "$INSTALL_DIR/white-label/"
+        done
+        print_success "White-label files installed -> ${INSTALL_DIR}/white-label/"
+    fi
+
     # ---- Install Hooks ----
     if [ -d "$SOURCE_DIR/hooks" ] && [ "$(ls -A "$SOURCE_DIR/hooks" 2>/dev/null)" ]; then
         print_info "Installing hooks..."
@@ -323,7 +338,7 @@ main() {
     echo "    /geo report <url>     Client-ready GEO report"
     echo "    /geo report-pdf       Generate PDF report from audit data"
     echo ""
-    echo "  Documentation: https://github.com/zubair-trabzada/geo-seo-claude"
+    echo "  Documentation: https://github.com/sonorisai/geo-audit-and-fix"
     echo ""
 }
 

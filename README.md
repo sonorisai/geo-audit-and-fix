@@ -1,3 +1,14 @@
+> **This repository is a fork.** It is based on [geo-seo-claude](https://github.com/zubair-trabzada/geo-seo-claude) by Zubair Trabzada, released under the MIT License (see [LICENSE](LICENSE)). The original work is its author's.
+>
+> This fork adds:
+>
+> - measurement rules that stop an audit reporting what it did not measure;
+> - a page fetcher that recognises block pages;
+> - a PDF report renderer with brand settings;
+> - WordPress guides.
+>
+> Maintained by Sonoris AI.
+
 <p align="center">
   <img src="assets/banner.svg" alt="GEO-SEO Claude Code Skill" width="900"/>
 </p>
@@ -10,18 +21,6 @@
 <p align="center">
   AI search is eating traditional search. This tool optimizes for where traffic is going, not where it was.
 </p>
-
----
-
-## Star History
-
-<a href="https://www.star-history.com/?type=date&repos=zubair-trabzada%2Fgeo-seo-claude">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=zubair-trabzada/geo-seo-claude&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=zubair-trabzada/geo-seo-claude&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=zubair-trabzada/geo-seo-claude&type=date&legend=top-left" />
- </picture>
-</a>
 
 ---
 
@@ -43,14 +42,14 @@
 ### One-Command Install (macOS/Linux)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zubair-trabzada/geo-seo-claude/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sonorisai/geo-audit-and-fix/main/install.sh | bash
 ```
 
 ### Manual Install
 
 ```bash
-git clone https://github.com/zubair-trabzada/geo-seo-claude.git
-cd geo-seo-claude
+git clone https://github.com/sonorisai/geo-audit-and-fix.git
+cd geo-audit-and-fix
 ./install.sh
 ```
 
@@ -60,11 +59,11 @@ Requires [Git for Windows](https://git-scm.com/downloads) which includes Git Bas
 
 ```bash
 # Option 1: One-command install (run from Git Bash, not PowerShell/CMD)
-curl -fsSL https://raw.githubusercontent.com/zubair-trabzada/geo-seo-claude/main/install-win.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sonorisai/geo-audit-and-fix/main/install-win.sh | bash
 
 # Option 2: Manual install
-git clone https://github.com/zubair-trabzada/geo-seo-claude.git
-cd geo-seo-claude
+git clone https://github.com/sonorisai/geo-audit-and-fix.git
+cd geo-audit-and-fix
 ./install-win.sh
 ```
 
@@ -77,6 +76,7 @@ cd geo-seo-claude
 - Git
 - Optional: [`uv`](https://docs.astral.sh/uv/) — if present, the installer uses it for a faster dependency install
 - Optional: Playwright (for screenshots)
+- PyMuPDF (installed from `requirements.txt`) is AGPL-licensed. It is used only to check finished PDF reports (the page check in the `geo-report-pdf` skill) and by the test suite; it is not needed to run the audit tools or to draw a report.
 
 ### Isolated install
 

@@ -1143,9 +1143,11 @@ def generate_report(data, output_path, brand=None):
         delta = geo_score - baseline_score
         delta_sign = "+" if delta >= 0 else ""
         delta_color = "#00C9B8" if delta >= 0 else "#D63A3A"
+        # The word must match the direction: it said "Up from" even when the score fell.
+        delta_word = "Up from" if delta > 0 else "Down from" if delta < 0 else "Unchanged from"
         el.append(Spacer(1, 6))
         el.append(Paragraph(
-            f"<font color='#888888'>Up from</font> <b>{baseline_score}/100</b> "
+            f"<font color='#888888'>{delta_word}</font> <b>{baseline_score}/100</b> "
             f"<font color='#888888'>in {baseline_label}</font> &nbsp;&nbsp;"
             f"<font color='{delta_color}'><b>{delta_sign}{delta} points</b></font>",
             ParagraphStyle('cover_delta', fontName='Helvetica', fontSize=11,

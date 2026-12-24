@@ -385,6 +385,35 @@ class TestCategoryScoresMustBeComplete(HardeningBase):
         self.assertTrue(os.path.exists(out))
 
 
+class TestCoverChangeWording(HardeningBase):
+    """The cover line under the score said "Up from" even when the score fell."""
+
+    def cover(self, baseline):
+        data = self.with_preparer(baseline_score=baseline, baseline_label="Spring")
+        proc, out = self.render(self.write_payload(data))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return self.page_texts(out)[0]
+
+    def test_fall_says_down(self):
+        geo = self.payload["geo_score"]
+        page = self.cover(geo + 5)
+        self.assertIn("Down from %d/100" % (geo + 5), page)
+        self.assertNotIn("Up from", page)
+
+    def test_no_change_says_unchanged(self):
+        geo = self.payload["geo_score"]
+        page = self.cover(geo)
+        self.assertIn("Unchanged from %d/100" % geo, page)
+        self.assertNotIn("Up from", page)
+
+    def test_rise_still_says_up(self):
+        # Positive twin: a rising score keeps the original wording exactly.
+        geo = self.payload["geo_score"]
+        page = self.cover(geo - 5)
+        self.assertIn("Up from %d/100" % (geo - 5), page)
+        self.assertNotIn("Down from", page)
+
+
 class TestPlaceholderShapes(HardeningBase):
 
     PLACEHOLDERS = ("[Your Name]", "{{NAME}}", "<name>", "{agency}", "  [ agency ]  ",

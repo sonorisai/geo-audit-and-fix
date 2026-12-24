@@ -304,7 +304,7 @@ whole entry is one bold line.
 
 | Key | Type | What it draws |
 |---|---|---|
-| `baseline_score` | integer | Turns on the cover "Up from ..." line and the two-gauge layout with the change between them. |
+| `baseline_score` | integer | Turns on the cover line ("Up from ...", "Down from ..." or "Unchanged from ...", by the direction of the change) and the two-gauge layout with the change between them. |
 | `baseline_label` | string | Name of the earlier period, for example "Nov 2025". Printed on the cover, table header, gauges and bars. Default "Baseline". Keep it short: in the category bars it gets an 80pt gutter and long labels are shrunk and cut. |
 | `current_label` | string | Name of this period. Default "Current". |
 | `baseline_scores` | object (same six keys as `scores`) | Two bars per category, earlier above this period, with the change. When it has any entries it needs all six, or the render stops. Leave it out (or empty) to draw one bar per category. |

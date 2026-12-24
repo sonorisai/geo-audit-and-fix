@@ -33,7 +33,7 @@ FIXTURE = os.path.join(HERE, "fixtures", "sample-report-payload.json")
 BRAND_NAME = "Test Preparer Studio"
 
 try:
-    import fitz  # PyMuPDF
+    import pymupdf as fitz
 except ImportError:  # pragma: no cover - depends on the machine
     fitz = None
 

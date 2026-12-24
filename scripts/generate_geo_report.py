@@ -990,6 +990,19 @@ def build_styles():
 # REPORT BUILDER
 # ════════════════════════════════════════════════════════════════
 
+_BARE_AMPERSAND = re.compile(r"&(?!(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#[xX][0-9A-Fa-f]+);)")
+
+
+def _name_markup(text):
+    """Make a plain name or web address safe inside marked-up text.
+
+    ReportLab reads "&" as the start of a code, so "R&D Labs" would print as
+    "R&D; Labs". An "&" that already starts a finished code (such as &amp;) is
+    left alone.
+    """
+    return _BARE_AMPERSAND.sub("&amp;", str(text))
+
+
 def generate_report(data, output_path, brand=None):
     """Render `data` (the payload dict) to a PDF at `output_path`.
 
@@ -1025,8 +1038,10 @@ def generate_report(data, output_path, brand=None):
                    "technical": 0.15, "schema": 0.10, "platform_optimization": 0.10}
     _sc = data.get("scores") or {}
     if _sc and set(GEO_WEIGHTS) <= set(_sc):
-        _weighted = round(sum(_sc[k] * w for k, w in GEO_WEIGHTS.items()))
-        if _weighted != geo_score:
+        _exact = sum(_sc[k] * w for k, w in GEO_WEIGHTS.items())
+        _weighted = round(_exact)
+        # An exact half may be rounded either way; anything further off is a mismatch.
+        if abs(geo_score - _exact) > 0.5 + 1e-6:
             import sys as _s
             print(f"\n  *** COMPOSITE MISMATCH: payload geo_score={geo_score} but the weighted "
                   f"average of the six dimensions is {_weighted}.\n"
@@ -1112,9 +1127,9 @@ def generate_report(data, output_path, brand=None):
     brand_text_color = data.get("brand_text_color", "#EEE9DF")  # cream
     brand_accent_color = data.get("brand_accent_color", "#C79977")  # gold
     el.append(Paragraph(
-        f"<font color='{brand_text_color}'><b>{brand_name}</b></font>"
+        f"<font color='{brand_text_color}'><b>{_name_markup(brand_name)}</b></font>"
         f"  <font color='{brand_accent_color}'>·</font>  "
-        f"<font color='{brand_accent_color}'>{url}</font>",
+        f"<font color='{brand_accent_color}'>{_name_markup(url)}</font>",
         st['cover_client']
     ))
 
@@ -1324,7 +1339,7 @@ def generate_report(data, output_path, brand=None):
             ParagraphStyle('score_center', alignment=TA_CENTER, fontName='Helvetica-Bold', fontSize=14, textColor=INK, spaceAfter=4)
         ))
         el.append(Paragraph(
-            f"{brand_name} moved from <b>{score_label(baseline_score)} ({baseline_score}/100)</b> "
+            f"{_name_markup(brand_name)} moved from <b>{score_label(baseline_score)} ({baseline_score}/100)</b> "
             f"to <b>{score_label(geo_score)} ({geo_score}/100)</b> — a {delta_sign}{delta}-point change over the {baseline_label} measurement window.",
             ParagraphStyle('score_desc', alignment=TA_CENTER, fontName='Helvetica', fontSize=10, textColor=MUTED, spaceAfter=16, leading=14)
         ))
@@ -1344,7 +1359,7 @@ def generate_report(data, output_path, brand=None):
             ParagraphStyle('score_center', alignment=TA_CENTER, fontName='Helvetica-Bold', fontSize=14, textColor=INK, spaceAfter=4)
         ))
         el.append(Paragraph(
-            f"A score of {geo_score}/100 places {brand_name} in the <b>{score_label(geo_score)}</b> range. "
+            f"A score of {geo_score}/100 places {_name_markup(brand_name)} in the <b>{score_label(geo_score)}</b> range. "
             f"{'The site is largely invisible to AI-powered search engines.' if geo_score < 50 else 'The site has moderate visibility to AI search engines.' if geo_score < 70 else 'The site has strong AI search visibility.'}",
             ParagraphStyle('score_desc', alignment=TA_CENTER, fontName='Helvetica', fontSize=10, textColor=MUTED, spaceAfter=16, leading=14)
         ))
@@ -1748,7 +1763,7 @@ def generate_report(data, output_path, brand=None):
     # number, because in that case the defect is the contradiction, not the number.
     # A comment is a claim too: check any comment here against the code it sits in.
     el.append(Paragraph(
-        f"This GEO audit was conducted on {display_date} analyzing <b>{url}</b>. "
+        f"This GEO audit was conducted on {display_date} analyzing <b>{_name_markup(url)}</b>. "
         "The analysis evaluated the website across six dimensions, each scored 0-100 against "
         "measured evidence: AI Citability &amp; Visibility (25%), Brand Authority Signals (20%), "
         "Content Quality &amp; E-E-A-T (20%), Technical Foundations (15%), Structured Data (10%), "
@@ -1855,8 +1870,8 @@ def generate_report(data, output_path, brand=None):
     ))
     el.append(Spacer(1, 4))
     el.append(Paragraph(
-        f"<b>{brand_name}</b> · GEO + SEO Audit · {url} · {display_date}<br/>"
-        f"Prepared by {prepared_by} · Confidential",
+        f"<b>{_name_markup(brand_name)}</b> · GEO + SEO Audit · {_name_markup(url)} · {display_date}<br/>"
+        f"Prepared by {_name_markup(prepared_by)} · Confidential",
         st['disclaimer']
     ))
 

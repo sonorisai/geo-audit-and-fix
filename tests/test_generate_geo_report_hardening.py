@@ -502,5 +502,46 @@ class TestProgressTableHeader(HardeningBase):
         self.assertIn("Metric Autumn 2025 Jan 2026", summary[0])
 
 
+class TestAmpersandInNames(HardeningBase):
+    """Many businesses have an & in their name. It must print as typed."""
+
+    def test_names_and_address_print_as_typed(self):
+        proc, out = self.render(self.write_payload(self.with_preparer(
+            brand_name="R&D Labs", url="https://example.com/?a=1&b=2",
+            prepared_by="Q&A Studio")))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        text = self.pdf_text(out)[1]
+        self.assertNotIn("&D;", text)
+        self.assertNotIn("&b;", text)
+        self.assertNotIn("&A;", text)
+        self.assertIn("places R&D Labs in", " ".join(text.split()))
+        self.assertIn("https://example.com/?a=1&b=2", text)
+        self.assertIn("Prepared by Q&A Studio", " ".join(text.split()))
+
+    def test_a_name_already_written_as_markup_is_not_escaped_twice(self):
+        proc, out = self.render(self.write_payload(self.with_preparer(brand_name="R&amp;D Labs")))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("places R&D Labs in", " ".join(self.pdf_text(out)[1].split()))
+
+
+class TestCompositeCheckAcceptsAnExactHalf(HardeningBase):
+    SCORES = {"ai_citability": 42, "brand_authority": 30, "content_eeat": 50,
+              "technical": 60, "schema": 20, "platform_optimization": 40}  # 41.5 exactly
+
+    def stderr_for(self, score):
+        proc, _ = self.render(self.write_payload(self.with_preparer(
+            geo_score=score, scores=dict(self.SCORES))))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return proc.stderr
+
+    def test_a_half_may_round_either_way(self):
+        self.assertNotIn("COMPOSITE MISMATCH", self.stderr_for(41))
+        self.assertNotIn("COMPOSITE MISMATCH", self.stderr_for(42))
+
+    def test_a_wrong_score_is_still_reported(self):
+        self.assertIn("COMPOSITE MISMATCH", self.stderr_for(43))
+        self.assertIn("COMPOSITE MISMATCH", self.stderr_for(40))
+
+
 if __name__ == "__main__":
     unittest.main()

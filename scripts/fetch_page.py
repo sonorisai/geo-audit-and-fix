@@ -10,6 +10,8 @@ import re
 import html as html_lib
 from urllib.parse import urljoin, urlparse
 
+from page_encoding import with_page_encoding
+
 try:
     import requests
     from bs4 import BeautifulSoup
@@ -442,7 +444,7 @@ def second_user_agent_check(url: str, first_result: dict, timeout: int = 30) -> 
     headers = dict(DEFAULT_HEADERS)
     headers["User-Agent"] = _ua_string(second_ua)
     try:
-        resp = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+        resp = with_page_encoding(requests.get(url, headers=headers, timeout=timeout, allow_redirects=True))
     except Exception as e:
         out["reason"] = f"second fetch as {second_ua} failed: {e}"
         return out
@@ -577,12 +579,12 @@ def fetch_page(url: str, timeout: int = 30, keep_html: bool = False) -> dict:
         for ua_name, ua_string in FETCH_UA_SEQUENCE:
             headers = dict(DEFAULT_HEADERS)
             headers["User-Agent"] = ua_string
-            response = requests.get(
+            response = with_page_encoding(requests.get(
                 url,
                 headers=headers,
                 timeout=timeout,
                 allow_redirects=True,
-            )
+            ))
             det = looks_like_bot_challenge(
                 response.status_code, response.headers, response.text
             )
@@ -827,7 +829,7 @@ def fetch_robots_txt(url: str, timeout: int = 15) -> dict:
     }
 
     try:
-        response = requests.get(robots_url, headers=DEFAULT_HEADERS, timeout=timeout)
+        response = with_page_encoding(requests.get(robots_url, headers=DEFAULT_HEADERS, timeout=timeout))
 
         det = looks_like_bot_challenge(response.status_code, response.headers, response.text)
         if det["is_challenge"]:
@@ -937,9 +939,9 @@ def fetch_llms_txt(url: str, timeout: int = 15) -> dict:
     challenged = []
     for key, check_url in [("llms_txt", llms_url), ("llms_full_txt", llms_full_url)]:
         try:
-            response = requests.get(
+            response = with_page_encoding(requests.get(
                 check_url, headers=DEFAULT_HEADERS, timeout=timeout
-            )
+            ))
             result[key]["status_code"] = response.status_code
             det = looks_like_bot_challenge(
                 response.status_code, response.headers, response.text)
@@ -1042,9 +1044,9 @@ def crawl_sitemap(url: str, max_pages: int = 50, timeout: int = 15,
 
     for sitemap_url in sitemap_urls:
         try:
-            response = requests.get(
+            response = with_page_encoding(requests.get(
                 sitemap_url, headers=DEFAULT_HEADERS, timeout=timeout
-            )
+            ))
             det = looks_like_bot_challenge(
                 response.status_code, response.headers, response.text)
             if trail is not None:
@@ -1061,11 +1063,11 @@ def crawl_sitemap(url: str, max_pages: int = 50, timeout: int = 15,
                     if loc:
                         # Fetch child sitemap
                         try:
-                            child_resp = requests.get(
+                            child_resp = with_page_encoding(requests.get(
                                 loc.text.strip(),
                                 headers=DEFAULT_HEADERS,
                                 timeout=timeout,
-                            )
+                            ))
                             if child_resp.status_code == 200:
                                 child_soup = BeautifulSoup(child_resp.text, "lxml")
                                 for url_tag in child_soup.find_all("url"):

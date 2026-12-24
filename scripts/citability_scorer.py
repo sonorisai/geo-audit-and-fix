@@ -15,6 +15,8 @@ import json
 import re
 from typing import Optional
 
+from page_encoding import with_page_encoding
+
 try:
     import requests
     from bs4 import BeautifulSoup
@@ -247,13 +249,13 @@ def score_passage(text: str, heading: Optional[str] = None) -> dict:
 def analyze_page_citability(url: str) -> dict:
     """Analyze all content blocks on a page for citability."""
     try:
-        response = requests.get(
+        response = with_page_encoding(requests.get(
             url,
             headers={
                 "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
             },
             timeout=30,
-        )
+        ))
         response.raise_for_status()
     except Exception as e:
         return {"error": f"Failed to fetch page: {str(e)}"}

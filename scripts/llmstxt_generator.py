@@ -14,6 +14,8 @@ import json
 import re
 from urllib.parse import urljoin, urlparse
 
+from page_encoding import with_page_encoding
+
 try:
     import requests
     from bs4 import BeautifulSoup
@@ -55,7 +57,7 @@ def validate_llmstxt(url: str) -> dict:
 
     # Check llms.txt
     try:
-        response = requests.get(llms_url, headers=DEFAULT_HEADERS, timeout=15)
+        response = with_page_encoding(requests.get(llms_url, headers=DEFAULT_HEADERS, timeout=15))
         if response.status_code == 200:
             result["exists"] = True
             result["content"] = response.text
@@ -118,7 +120,7 @@ def validate_llmstxt(url: str) -> dict:
 
     # Check llms-full.txt
     try:
-        response = requests.get(llms_full_url, headers=DEFAULT_HEADERS, timeout=15)
+        response = with_page_encoding(requests.get(llms_full_url, headers=DEFAULT_HEADERS, timeout=15))
         if response.status_code == 200:
             result["full_version"]["exists"] = True
     except Exception:
@@ -141,7 +143,7 @@ def generate_llmstxt(url: str, max_pages: int = 30) -> dict:
 
     # Fetch homepage
     try:
-        response = requests.get(url, headers=DEFAULT_HEADERS, timeout=30)
+        response = with_page_encoding(requests.get(url, headers=DEFAULT_HEADERS, timeout=30))
         soup = BeautifulSoup(response.text, "lxml")
     except Exception as e:
         result["error"] = f"Failed to fetch homepage: {str(e)}"
@@ -249,7 +251,7 @@ def generate_llmstxt(url: str, max_pages: int = 30) -> dict:
 
                 # Try to fetch page description
                 try:
-                    page_resp = requests.get(page["url"], headers=DEFAULT_HEADERS, timeout=10)
+                    page_resp = with_page_encoding(requests.get(page["url"], headers=DEFAULT_HEADERS, timeout=10))
                     page_soup = BeautifulSoup(page_resp.text, "lxml")
                     page_meta = page_soup.find("meta", attrs={"name": "description"})
                     page_desc = page_meta.get("content", "") if page_meta else ""

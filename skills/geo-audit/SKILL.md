@@ -167,7 +167,7 @@ Do this after `GEO-AUDIT-REPORT.md` is written. It is part of every full audit: 
 
 **Step 1: Put an earlier audit aside.** If `GEO-AUDIT-DATA.json` is already in the folder, this is a repeat audit.
 1. If `GEO-FIX-FILE.md` is there too, save its progress first: `python3 ~/.claude/skills/geo/scripts/build_fix_file.py --read-progress GEO-FIX-FILE.md GEO-AUDIT-DATA.json`
-2. Move both files, and the earlier `GEO-AUDIT-REPORT.md` if you have not already replaced it, into a `history` folder, with the earlier audit's date added to each name, for example `history/GEO-AUDIT-DATA-2026-01-15.json`. Never overwrite a file that is already there.
+2. Move both files, and the earlier `GEO-AUDIT-REPORT.md` if you have not already replaced it, into a `history` folder, with the earlier audit's date added to each name, for example `history/GEO-AUDIT-DATA-2026-01-15.json`. Never overwrite a file that is already there: if the name is taken, add `-2`, then `-3`, and so on.
 3. Reuse the earlier file's finding IDs for problems that are still there.
 
 **Step 2: Write `GEO-AUDIT-DATA.json`** from the audit you just finished. Every finding in the report goes in. Record the site platform and what showed it. List everything that was not measured.
@@ -189,6 +189,8 @@ For a repeat audit, copy the progress-log lines from `history/` into the new fil
 python3 ~/.claude/skills/geo/scripts/build_report_payload.py GEO-AUDIT-DATA.json -o pdf-input.json
 python3 ~/.claude/skills/geo/scripts/generate_geo_report.py pdf-input.json GEO-REPORT.pdf
 ```
+Never edit `pdf-input.json`, the scripts or a copy of them to change what the PDF says: the PDF and the fix file would then disagree, and the report refuses an input that no longer matches the data file. If the PDF shows something wrong, correct `GEO-AUDIT-DATA.json`, then repeat steps 3 to 5. If the script itself seems wrong, make the report as it is and tell the user what you saw.
+
 Name the PDF `GEO-REPORT-<brand>-<date>.pdf`, with hyphens in place of spaces. For a repeat audit add `--baseline history/<the earlier data file>` to the first command, and the PDF becomes a progress report that shows before and after. Then look at every page of the PDF as an image, as the `geo-report-pdf` skill describes, before calling it ready.
 
 **Step 6: Tell the user what they have.** The score, the three findings that matter most, and the files: the PDF (for the client), `GEO-FIX-FILE.md` (for fixing the site), `GEO-AUDIT-DATA.json` (the record both were made from) and `GEO-AUDIT-REPORT.md` (the full write-up). Then say:

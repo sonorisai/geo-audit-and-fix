@@ -119,7 +119,7 @@ put in the payload. If neither exists, do the first-run setup above.
 python3 ~/.claude/skills/geo/scripts/build_report_payload.py GEO-AUDIT-DATA.json -o pdf-input.json
 ```
 
-For a progress report add `--baseline <the earlier period's data file>`. Then go to Step 4. If a number or a finding is wrong, correct the data file and build again. Do not edit `pdf-input.json` by hand.
+For a progress report add `--baseline <the earlier period's data file>`. Then go to Step 4. If a number or a finding is wrong, correct the data file and build again. Do not edit `pdf-input.json` by hand: the report refuses it.
 
 **With no data file** (an audit made before the data file existed), build the payload by hand:
 
@@ -299,7 +299,7 @@ Score colours and bands: 80 and up Excellent (green), 60-79 Good (teal),
 | `week_plan` | object `{week title: [items]}` | no | Replaces the three lists on page 07 with one heading per week. |
 | `recommended_fixes` | list of `{title, description, impact}` | no | Adds page 08. `impact`: `High` (green), `Medium` (amber), `Low` (grey). Without it, the methodology page is numbered 08. |
 | `cover_callout` | `{headline, body, accent}` | no | A highlighted box under the score on the cover. Only drawn when `headline` is set. `body` and `accent` (hex) are optional. |
-| `score_statement`, `platforms_statement`, `crawlers_statement` | string | no | Replace the sentence under the score and the opening lines of pages 05 and 06. `build_report_payload.py` always sets them, because the defaults claim more than an audit can measure. |
+| `score_statement`, `platforms_statement`, `crawlers_statement`, `method_statement` | string | no | Replace the sentence under the score, the opening lines of pages 05 and 06, and the words about how the scores were made on the methodology page. Set them when you build a payload by hand. `build_report_payload.py` always sets them, because the defaults claim more than an audit can measure. |
 | `scope_statement` | string | no, but see the warning above | Replaces the sentence after "Scope:" on the methodology page. Printed as written. Left out, the default says all findings were measured directly. |
 | `evidence_statement` | string | no, but see the warning above | Replaces the closing line on the last page. Printed as written. Left out, the default says every finding was measured directly against the live site. |
 

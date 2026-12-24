@@ -255,10 +255,15 @@ class Sentences(unittest.TestCase):
         self.assertIn("The one finding in this report was measured directly", text)
 
     def test_a_local_copy_is_not_called_the_live_site(self):
-        for url in ("http://127.0.0.1:4173", "http://localhost:3000/", "http://site.test"):
+        for url in ("http://127.0.0.1:4173", "http://localhost:3000/", "http://site.test",
+                    "http://192.168.1.20:8080", "http://10.0.0.5", "http://[::1]:4173"):
             text = geo_data.evidence_statement(self.findings(measured=2), "2026-01-15", url)
             self.assertNotIn("the live site", text)
             self.assertIn("a local copy of the site", text)
+
+    def test_a_public_address_is_the_live_site(self):
+        for url in ("https://example.com", "http://8.8.8.8", "https://10.example.com"):
+            self.assertFalse(geo_data.is_local(url), url)
 
     def scope(self, mode, not_measured=("Core Web Vitals", "press"), **extra):
         audit = dict(load("sample-audit-data.json")["audit"], measurement_mode=mode, **extra)

@@ -544,7 +544,7 @@ def check_payload_types(data):
             raise _type_error('"%s"' % key, "a list", None)
 
     for key in ("evidence_statement", "scope_statement", "score_statement",
-                "platforms_statement", "crawlers_statement"):
+                "platforms_statement", "crawlers_statement", "method_statement"):
         v = data.get(key)
         if v is None:
             continue
@@ -1767,8 +1767,9 @@ def generate_report(data, output_path, brand=None):
     # A comment is a claim too: check any comment here against the code it sits in.
     el.append(Paragraph(
         f"This GEO audit was conducted on {display_date} analyzing <b>{_name_markup(url)}</b>. "
-        "The analysis evaluated the website across six dimensions, each scored 0-100 against "
-        "measured evidence: AI Citability &amp; Visibility (25%), Brand Authority Signals (20%), "
+        "The analysis evaluated the website across six dimensions, "
+        f"{data.get('method_statement') or 'each scored 0-100 against measured evidence'}: "
+        "AI Citability &amp; Visibility (25%), Brand Authority Signals (20%), "
         "Content Quality &amp; E-E-A-T (20%), Technical Foundations (15%), Structured Data (10%), "
         "and Platform Optimization (10%). The overall GEO score is the weighted average of "
         "those six.",
@@ -1970,6 +1971,16 @@ def main(argv):
         print(f"ERROR: could not read the payload file {input_path}: {_one_line(e)}. "
               "No report was made.", file=sys.stderr)
         return 2
+
+    # The report and the fix file come from one data file. Refuse an input that no longer matches it.
+    beside_data = payload_dir and os.path.exists(os.path.join(payload_dir, "GEO-AUDIT-DATA.json"))
+    if beside_data or (isinstance(data, dict) and "built_from" in data):
+        import geo_data
+        problem = geo_data.payload_problem(data, payload_dir)
+        if problem:
+            print(f"ERROR: {input_path} was not used: {problem} No report was made.",
+                  file=sys.stderr)
+            return 2
 
     try:
         brand = load_brand_settings(find_brand_file(explicit=brand_arg, payload_dir=payload_dir))

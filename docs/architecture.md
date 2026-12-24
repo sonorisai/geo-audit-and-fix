@@ -3,7 +3,7 @@
 The repository is structured to seamlessly provide GEO+SEO support by using Claude's tool capabilities alongside agents and python utility scripts.
 
 ```
-geo-seo-claude/
+geo-audit-and-fix/
 ├── geo/                          # Main skill orchestrator
 │   └── SKILL.md                  # Primary skill file with commands & routing
 ├── skills/                       # Specialized sub-skills

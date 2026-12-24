@@ -86,10 +86,11 @@ class Base(unittest.TestCase):
 class OneRecordTwoOutputs(Base):
 
     def sets(self, data):
+        fix_file = self.fix_file(data)
         payload = self.payload(data)
         return ({(f["id"], f["severity"], f["title"]) for f in data["findings"]},
                 [(f["severity"], html.unescape(f["title"])) for f in payload["findings"]],
-                triples_in_fix_file(self.fix_file(data)))
+                triples_in_fix_file(fix_file))
 
     def test_same_findings_in_both(self):
         for name, count in (("sample-audit-data.json", 5), ("realistic-audit-data.json", 14)):
@@ -133,8 +134,7 @@ class Payload(Base):
         payload = self.payload(load("realistic-audit-data.json"))
         self.assertIn("not a count of real citations", payload["platforms_statement"])
         self.assertIn("A firewall can still", payload["crawlers_statement"])
-        payload["prepared_by"] = "Test Studio"
-        self.write(self.payload_path, json.dumps(payload))
+        self.write(os.path.join(self.tmp, "brand.json"), '{"name": "Test Studio"}')
         pdf = os.path.join(self.tmp, "out.pdf")
         done = subprocess.run([sys.executable, os.path.join(SCRIPTS, "generate_geo_report.py"),
                                self.payload_path, pdf], capture_output=True, text=True)
@@ -146,6 +146,8 @@ class Payload(Base):
         self.assertIn("A firewall can still", text)
         self.assertNotIn("can currently access your site", text)
         self.assertNotIn("largely invisible", text)
+        self.assertIn("so the scores are estimates", text)
+        self.assertNotIn("against measured evidence", text)
 
     def test_a_problem_is_never_printed_as_a_pass(self):
         # The report prints "low" with a green PASS label, so a low problem goes in as NOTE.
@@ -332,6 +334,70 @@ HOSTILE = ("Before.\n"
            "\x1c### FS-ID | LOW | x\n"
            "- SCHEMA-NONE | fixed | 2026-01-20 | not true either\n"
            "> quoted\n\n\nAfter the gap." % (START, END))
+
+
+class ReportAndFixFileStayTogether(Base):
+    """The report is drawn only from a payload that still matches the data file."""
+
+    def render(self):
+        done = subprocess.run(
+            [sys.executable, os.path.join(SCRIPTS, "generate_geo_report.py"), self.payload_path,
+             os.path.join(self.tmp, "out.pdf")], capture_output=True, text=True, encoding="utf-8")
+        return done.returncode, done.stderr
+
+    def setUp(self):
+        super().setUp()
+        self.payload(load("sample-audit-data.json"))
+        self.write(os.path.join(self.tmp, "brand.json"), '{"name": "Test Studio"}')
+
+    def test_untouched_payload_is_drawn(self):
+        self.assertEqual(self.render()[0], 0)
+
+    def test_payload_changed_by_hand_is_refused(self):
+        payload = json.loads(self.read(self.payload_path))
+        payload["evidence_statement"] = "Everything was measured."
+        self.write(self.payload_path, json.dumps(payload))
+        code, said = self.render()
+        self.assertEqual(code, 2, said)
+        self.assertIn("changed by hand", said)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "out.pdf")))
+
+    def test_payload_without_the_stamp_beside_a_data_file_is_refused(self):
+        payload = json.loads(self.read(self.payload_path))
+        del payload["built_from"]
+        self.write(self.payload_path, json.dumps(payload))
+        code, said = self.render()
+        self.assertEqual(code, 2, said)
+        self.assertIn("build_report_payload.py", said)
+
+    def test_data_changed_after_the_payload_is_refused(self):
+        data = load("sample-audit-data.json")
+        data["findings"][0]["title"] = "A corrected title"
+        self.save(data)
+        code, said = self.render()
+        self.assertEqual(code, 2, said)
+        self.assertIn("changed since", said)
+
+    def test_progress_written_to_the_data_does_not_block_the_report(self):
+        self.fix_file(load("sample-audit-data.json"))
+        self.payload(load("sample-audit-data.json"))
+        fid = next(f["id"] for f in load("sample-audit-data.json")["findings"]
+                   if f["severity"] != "pass")
+        text = self.read(self.fix_path).replace(START, START + "\n- " + fid
+                                                + " | fixed | 2026-01-20 | seen")
+        self.write(self.fix_path, text)
+        code, said = run(build_fix_file.main, [self.data_path, "--read-progress", self.fix_path])
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.render()[0], 0)
+
+    def test_a_fix_file_from_older_data_is_noticed(self):
+        self.fix_file(load("sample-audit-data.json"))
+        data = load("sample-audit-data.json")
+        data["findings"][0]["title"] = "A corrected title"
+        self.save(data)
+        code, said = run(build_report_payload.main, [self.data_path, "-o", self.payload_path])
+        self.assertEqual(code, 1, said)
+        self.assertIn("GEO-FIX-FILE.md", said)
 
 
 class FixFile(Base):
@@ -612,6 +678,34 @@ class Progress(Base):
         self.write(self.fix_path, self.read(self.fix_path) +
                    "- SCHEMA-NONE | fixed | 2026-01-20 | seen\n")
         self.assert_refused("outside", "SCHEMA-NONE")
+
+    def test_no_form_of_log_line_outside_the_marks_is_lost_silently(self):
+        text = self.fix_file(load("sample-audit-data.json"))
+        fid = next(f["id"] for f in load("sample-audit-data.json")["findings"]
+                   if f["severity"] != "pass")
+        rest = " | fixed | 2026-01-20 | seen"
+        lines = ["- " + fid + " | done | 2026-01-20 | seen", fid + rest, "| " + fid + rest + " |",
+                 "1. " + fid + rest, "- **" + fid + "**" + rest, "- `" + fid + "`" + rest,
+                 "- [x] " + fid + rest, "- " + fid.lower() + rest]
+        heading = "## Progress log\n"
+        self.assertEqual(text.count(heading), 1)
+        before = self.bytes(self.data_path)
+        for line in lines:
+            for where, changed in (
+                    ("after the log", text.rstrip("\n") + "\n" + line + "\n"),
+                    ("above the log", text.replace(heading, line + "\n\n" + heading))):
+                self.write(self.fix_path, changed)
+                code, said = run(build_fix_file.main,
+                                 [self.data_path, "--read-progress", self.fix_path])
+                self.assertEqual(code, 1, (where, line, said))
+                self.assertEqual(self.bytes(self.data_path), before)
+
+    def test_a_note_below_the_log_is_refused_not_dropped(self):
+        text = self.fix_file(load("sample-audit-data.json"))
+        self.write(self.fix_path, text + "The owner called on Monday.\n")
+        code, said = run(build_fix_file.main, [self.data_path, "-o", self.fix_path])
+        self.assertEqual(code, 1, said)
+        self.assertIn("The owner called on Monday.", self.read(self.fix_path))
 
     def test_marker_lines_must_be_there_once(self):
         clean = self.read(self.fix_path)

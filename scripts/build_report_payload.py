@@ -16,6 +16,7 @@ import os
 import re
 import sys
 
+import build_fix_file
 import geo_data
 
 SCORE_STATEMENTS = (
@@ -23,6 +24,8 @@ SCORE_STATEMENTS = (
     "The site gives AI search engines some of what they need to read, check and quote it.",
     "The site gives AI search engines most of what they need to read, check and quote it.",
 )
+METHOD_STATEMENT = (
+    "each scored 0-100 by an AI assistant from what the audit found, so the scores are estimates")
 PLATFORMS_STATEMENT = (
     "These scores estimate how ready your site is to be cited by each AI search platform. "
     "They are not a count of real citations. "
@@ -114,6 +117,7 @@ def build_payload(data):
         "score_statement": SCORE_STATEMENTS[(scores["overall"] >= 50) + (scores["overall"] >= 70)],
         "platforms_statement": PLATFORMS_STATEMENT,
         "crawlers_statement": CRAWLERS_STATEMENT,
+        "method_statement": METHOD_STATEMENT,
         "scope_statement": printable(geo_data.scope_statement(
             audit, data["not_measured"], carried, baseline.get("label"), baseline.get("note"))),
     }
@@ -137,6 +141,23 @@ def build_payload(data):
     return payload
 
 
+def _stale_fix_file(data_path, record):
+    """The path of a fix file beside the data that says something else, or None."""
+    path = os.path.join(os.path.dirname(os.path.abspath(data_path)), "GEO-FIX-FILE.md")
+    if not os.path.exists(path):
+        return None
+
+    def without_log(text):
+        lines = [line.rstrip() for line in text.replace("\r\n", "\n").rstrip().split("\n")]
+        if build_fix_file.LOG_START in lines and build_fix_file.LOG_END in lines:
+            first = lines.index(build_fix_file.LOG_START)
+            del lines[first:lines.index(build_fix_file.LOG_END) + 1]
+        return lines
+
+    now = without_log(build_fix_file.build_fix_file(record, []))
+    return None if without_log(geo_data.read_text(path)) == now else path
+
+
 def main(argv=None):
     geo_data.safe_output()
     parser = argparse.ArgumentParser(description="Make the PDF report's input.")
@@ -154,6 +175,7 @@ def main(argv=None):
             return 2
     try:
         data, problems = geo_data.load_data(args.data), []
+        record = data
         if args.baseline:
             data, problems = geo_data.with_baseline(data, geo_data.load_data(args.baseline))
         problems = problems + geo_data.validate(data, check_carried=not problems)
@@ -161,7 +183,16 @@ def main(argv=None):
             geo_data.print_problems(args.data, problems)
             print("Nothing was written.", file=sys.stderr)
             return 1
-        geo_data.write_text(output, geo_data.to_json(build_payload(data)))
+        stale = _stale_fix_file(args.data, record)
+        if stale:
+            print("ERROR: %s does not match this data: it was made from other data, or by "
+                  "another version of these scripts. Build the fix file again with build_fix_file.py, then this one. If "
+                  "it belongs to an earlier audit, move it to the history folder first.\n"
+                  "Nothing was written." % stale, file=sys.stderr)
+            return 1
+        payload = geo_data.stamp_payload(build_payload(data), record,
+                                         os.path.basename(args.data))
+        geo_data.write_text(output, geo_data.to_json(payload))
     except geo_data.DataFileError as exc:
         print(exc, file=sys.stderr)
         return 2

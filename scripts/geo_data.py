@@ -14,6 +14,8 @@ import copy
 import datetime
 import difflib
 import functools
+import hashlib
+import ipaddress
 import json
 import math
 import os
@@ -24,6 +26,7 @@ import tempfile
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 CATALOG_PATH = os.path.join(SCRIPT_DIR, "finding_catalog.json")
 SCHEMA_VERSION = "1"
+DATA_FILE = "GEO-AUDIT-DATA.json"
 
 # Percent of the overall score. They add up to 100.
 CATEGORY_WEIGHTS = {
@@ -197,6 +200,56 @@ def to_json(data):
     return text + "\n"
 
 
+def fingerprint(value):
+    text = json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+def data_fingerprint(data):
+    """Changes when the audit changes, but not when only fix progress is recorded."""
+    kept = copy.deepcopy(data)
+    for finding in kept.get("findings", []):
+        if isinstance(finding.get("fix"), dict):
+            for key in ("status", "status_note", "status_date"):
+                finding["fix"].pop(key, None)
+        if not finding.get("fix"):
+            finding.pop("fix", None)
+    return fingerprint(kept)
+
+
+def stamp_payload(payload, data, name):
+    """Lets the report tell that its input still is what the data file says."""
+    payload["built_from"] = {"file": name, "data": data_fingerprint(data),
+                             "content": fingerprint(payload)}
+    return payload
+
+
+def payload_problem(payload, folder):
+    """Why this payload must not be drawn, or None."""
+    again = "Build it again with build_report_payload.py, then make the report."
+    stamp = payload.get("built_from") if isinstance(payload, dict) else None
+    if stamp is None:
+        if folder and os.path.exists(os.path.join(folder, DATA_FILE)):
+            return ("there is a %s in this folder, but this input was not made from it. %s"
+                    % (DATA_FILE, again))
+        return None
+    if not isinstance(stamp, dict):
+        return "its \"built_from\" part was changed by hand. " + again
+    rest = {key: value for key, value in payload.items() if key != "built_from"}
+    if stamp.get("content") != fingerprint(rest):
+        return ("it was changed by hand after it was built. Correct %s instead. %s"
+                % (stamp.get("file") or DATA_FILE, again))
+    path = os.path.join(folder or "", os.path.basename(str(stamp.get("file") or DATA_FILE)))
+    if folder and os.path.exists(path):
+        try:
+            now = data_fingerprint(load_data(path))
+        except (DataFileError, AttributeError, TypeError):
+            return "%s can no longer be read. Correct it. %s" % (path, again)
+        if now != stamp.get("data"):
+            return "%s has changed since this input was built. %s" % (path, again)
+    return None
+
+
 def same_file(a, b):
     try:
         return os.path.samefile(a, b)
@@ -314,8 +367,11 @@ def site_host(url):
 
 def is_local(url):
     host = site_host(url)
-    return (host in ("localhost", "[::1]") or host.startswith("127.")
-            or host.endswith((".localhost", ".test", ".local")))
+    try:
+        address = ipaddress.ip_address(host.strip("[]"))
+        return address.is_loopback or address.is_private or address.is_link_local
+    except ValueError:
+        return host == "localhost" or host.endswith((".localhost", ".test", ".local"))
 
 
 def weighted_total(scores):

@@ -200,7 +200,7 @@ Open your assistant and use these commands. In Codex, type `$geo` in place of `/
 ## Architecture
 
 ```
-geo-seo-claude/
+geo-audit-and-fix/
 ├── geo/                          # Main skill orchestrator
 │   └── SKILL.md                  # Primary skill file with commands & routing
 ├── skills/                       # Specialized sub-skills
@@ -335,8 +335,10 @@ Generates professional GEO reports in markdown or PDF format. PDF reports includ
 ## Uninstall
 
 ```bash
-./uninstall.sh
+curl -fsSL https://raw.githubusercontent.com/sonorisai/geo-audit-and-fix/main/uninstall.sh | bash
 ```
+
+From a cloned copy, `./uninstall.sh` does the same.
 
 It removes only the files the installer put there. Anything you added stays.
 

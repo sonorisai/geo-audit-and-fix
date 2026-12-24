@@ -165,11 +165,11 @@ The full audit takes a while, depending on the site. See [scoring-methodology.md
 
 ### Scripted
 
-Run from the cloned repository directory:
-
 ```bash
-./uninstall.sh
+curl -fsSL https://raw.githubusercontent.com/sonorisai/geo-audit-and-fix/main/uninstall.sh | bash
 ```
+
+From a cloned copy, `./uninstall.sh` does the same.
 
 This removes only what the installer put there, including the private Python environment. Files you added stay.
 

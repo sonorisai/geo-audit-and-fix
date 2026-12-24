@@ -641,8 +641,8 @@ class _Checker:
                 self.add("%s: could-not-verify is never a pass. Give it the severity the problem "
                          "would have if it is there.", where)
             elif severity == "low":
-                self.add("%s: could-not-verify cannot have the severity low, because the report "
-                         "prints low with a PASS label. Use medium or higher.", where)
+                self.add("%s: could-not-verify cannot have the severity low, because "
+                         "nobody has seen how big the problem is. Use medium or higher.", where)
         if not severity_ok:
             return
         fix = finding.get("fix")

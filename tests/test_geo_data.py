@@ -58,7 +58,7 @@ BAD_FILES = {
     "crawler-status-disallowed": ["Crawler Google-Extended", "Disallowed", "Blocked"],
     "crawler-unverified-allowed": ["Crawler GPTBot", "could-not-verify", "allowed"],
     "unverified-pass": ["Finding CUSTOM-TECH-HTTPS-OK", "could-not-verify", "never a pass"],
-    "unverified-low": ["Finding TECH-SITEMAP-MISSING", "could-not-verify", "PASS label"],
+    "unverified-low": ["Finding TECH-SITEMAP-MISSING", "could-not-verify", "medium or higher"],
     "custom-no-lane": ["Finding CUSTOM-CONTENT-OPENING-HOURS-CONFLICT", "lane"],
     "custom-no-steps": ["Finding CUSTOM-CONTENT-OPENING-HOURS-CONFLICT", "at least one step"],
     "custom-no-verify": ["Finding CUSTOM-CONTENT-OPENING-HOURS-CONFLICT", "verify"],

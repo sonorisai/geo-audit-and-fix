@@ -90,7 +90,9 @@ def build_payload(data):
                 key: printable(row[key]) for key in ("status", "platform", "recommendation")}
             for name, row in data["crawler_access"].items()},
         "findings": [{
-            "severity": finding["severity"],
+            # The report prints "low" with a green PASS label. A problem is not a pass,
+            # so it goes in as NOTE. The fix file still says LOW.
+            "severity": "medium" if finding["severity"] == "low" else finding["severity"],
             "title": printable(geo_data.one_line(finding["title"])),
             "description": printable(finding["description"]),
         } for finding in findings],

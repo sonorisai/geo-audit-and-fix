@@ -99,7 +99,8 @@ class OneRecordTwoOutputs(Base):
             record, in_payload, in_fix_file = self.sets(data)
             self.assertEqual(len(record), count)
             self.assertEqual(in_fix_file, record)
-            self.assertEqual(in_payload, [(f["severity"], f["title"]) for f in data["findings"]])
+            self.assertEqual(in_payload, [("medium" if f["severity"] == "low" else f["severity"],
+                                          f["title"]) for f in data["findings"]])
 
     def test_changing_one_severity_changes_both(self):
         data = load("sample-audit-data.json")
@@ -127,6 +128,18 @@ class OneRecordTwoOutputs(Base):
 
 
 class Payload(Base):
+
+    def test_a_problem_is_never_printed_as_a_pass(self):
+        # The report prints "low" with a green PASS label, so a low problem goes in as NOTE.
+        data = load("sample-audit-data.json")
+        passes = [i for i, f in enumerate(data["findings"]) if f["severity"] == "pass"]
+        self.assertTrue(passes)
+        problem = next(i for i, f in enumerate(data["findings"]) if f["severity"] != "pass")
+        data["findings"][problem]["severity"] = "low"
+        printed = [f["severity"] for f in self.payload(data)["findings"]]
+        self.assertEqual(printed[problem], "medium")
+        self.assertEqual([i for i, s in enumerate(printed) if s in ("low", "pass")], passes)
+        self.assertIn("| LOW |", self.fix_file(data))
 
     def test_mapping(self):
         data = load("sample-audit-data.json")

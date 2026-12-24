@@ -57,20 +57,20 @@ When it finishes, the folder holds:
 
 **3. Fix the site.** In the same folder, type `/geo-fix` (in Codex, `$geo-fix`). It sorts the work into what it can fix now, what it drafts for the owner to approve, and what only the owner can do. It takes one item at a time, checks each one, and keeps a log so you can stop and carry on later.
 
-**4. Audit again.** Run the same audit command in the same folder. You get a progress report showing before and after.
+**4. Audit again.** Run the same audit command in the same folder. You get a progress report showing before and after. Audit the same address both times: a copy on your computer and the live site count as two different sites, so their scores are not compared.
 
 **What a full audit costs.** There is no charge for the toolkit. A full audit uses your Claude or ChatGPT plan, and a bigger site uses more. Measured on a four-page site in December 2026:
 
 | | Full audit | Working through the fixes |
 |---|---|---|
-| Claude Code (Sonnet) | 3 to 6 minutes, about $0.60 to $0.90 of usage at API prices | 15 minutes, about $0.60 |
+| Claude Code (Sonnet) | 2 to 6 minutes, about $0.50 to $0.90 of usage at API prices | 15 minutes, about $0.60 |
 | Codex | 5 to 12 minutes | 13 minutes |
 
 These times do not include waiting for you to answer its questions.
 
 To try something small first, use `/geo quick https://example.com`.
 
-**Scores are estimates.** An AI model does part of the scoring, so two audits of the same page can differ. We audited one unchanged site several times: Claude Code gave it 27 to 34, and Codex gave it 33 to 44. For the before and the after, use the same assistant and the same folder: a repeat audit starts from the earlier scores and has to give a reason for each change. The proof of a fix is its own check in the fix file, not the score.
+**Scores are estimates.** An AI model does part of the scoring, so two audits of the same page can differ. We audited one unchanged site several times: Claude Code gave it 27 to 34, and Codex gave it 33 to 44 (33 to 34 after we tightened the scoring rules). For the before and the after, use the same assistant and the same folder: a repeat audit starts from the earlier scores and has to give a reason for each change. The proof of a fix is its own check in the fix file, not the score.
 
 **Your assistant will ask before it runs things.** The audit reads websites and runs the scripts you just installed, so Claude Code or Codex will ask you to allow that. Say yes to commands that start with the toolkit's own Python (the path has `skills/geo/.venv` in it). On Windows, Codex may first report "Access is denied" and then ask; that is its safety sandbox, not a fault. The first time, Windows itself may ask for administrator permission so that Codex can set that sandbox up.
 

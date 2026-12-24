@@ -24,17 +24,17 @@ No. It complements existing tools. The `/geo technical` command covers technical
 
 ## Installation & Setup
 
-### Why do I need Claude Code CLI?
+### Why do I need Claude Code or Codex?
 
-The skill bundle is implemented as Claude Code slash commands. All commands (`/geo audit`, `/geo quick`, etc.) are routed through Claude Code's skill and agent system. The CLI is the runtime; without it, there is nothing to execute the skill files. Install it with `npm install -g @anthropic-ai/claude-code`.
+The toolkit is a set of instructions and scripts that an AI coding assistant carries out. Without one, there is nothing to run them. Either works: Claude Code (terminal, desktop app or editor extension; [how to set it up](https://code.claude.com/docs/en/setup)) or OpenAI's Codex. The installer sets up whichever it finds. In Codex, commands start with `$geo` in place of `/geo`.
 
 ### Can I run this on Windows without WSL?
 
-Yes, but you must use Git Bash, not PowerShell or Command Prompt. The Windows installer is `install-win.sh` and requires Git for Windows (which bundles Git Bash). Right-click the repo folder and select "Open Git Bash here", then run `./install-win.sh`. WSL is not required.
+Yes, but you must use Git Bash, not PowerShell or Command Prompt. The same `install.sh` works there; it requires Git for Windows (which bundles Git Bash). `install-win.sh` still exists and simply runs `install.sh`. WSL is not required.
 
 ### What does `install.sh` actually do?
 
-It checks for Git, Python 3.10+, and Claude Code CLI, then copies files into your Claude configuration directory (`~/.claude/`). Specifically: the main skill goes to `~/.claude/skills/geo/`, each of the 13 sub-skills goes to `~/.claude/skills/geo-<name>/`, and the 5 agent files go to `~/.claude/agents/`. It then installs Python dependencies from `requirements.txt` using `pip install --user`. If you run it interactively, it also offers to install the Playwright Chromium browser for screenshot support. The installer works both from a cloned local directory and via a `curl | bash` pipe from the repository URL.
+It checks for Git, Python 3.10+, and which assistants you have. For Claude Code it copies the main skill to `~/.claude/skills/geo/`, each sub-skill to `~/.claude/skills/geo-<name>/`, and the 5 agent files to `~/.claude/agents/`. For Codex it copies the same skills to `~/.agents/skills/`. It then installs the Python packages from `requirements.txt` into a private environment inside the `geo` folder, so your own Python is not touched. If it finds a `geo` skill it did not install, it stops and changes nothing. If you run it interactively, it also offers to install the Playwright Chromium browser for screenshot support. The installer works both from a cloned local directory and via a `curl | bash` pipe from the repository URL.
 
 ### Do I need Playwright?
 
@@ -46,7 +46,7 @@ Playwright is optional. The installer prompts you to install it (`python3 -m pla
 
 ### What is the difference between `/geo quick` and `/geo audit`?
 
-`/geo quick` produces a 60-second inline visibility snapshot and writes no output file. It is useful for a fast read on a URL before committing to a full run. `/geo audit` is the full workflow: it fetches the site, detects the business type, launches 5 parallel subagents, aggregates scores across all categories, and writes a `GEO-AUDIT-REPORT.md` with a prioritized action plan. See [commands-reference.md](commands-reference.md) for the complete command list.
+`/geo quick` produces a 60-second inline visibility snapshot and writes no output file. It is useful for a fast read on a URL before committing to a full run. `/geo audit` is the full workflow: it fetches the site, detects the business type, launches 5 parallel subagents, aggregates scores across all categories, and writes a `GEO-AUDIT-REPORT.md` with a prioritized action plan, a PDF for the client, and a fix file for `/geo-fix`. See [commands-reference.md](commands-reference.md) for the complete command list.
 
 ### Where does the composite GEO Score come from?
 

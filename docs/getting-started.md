@@ -5,7 +5,7 @@
 | Requirement | Why it's needed |
 |---|---|
 | Python 3.10+ | Runs the utility scripts (page fetching, citability scoring, PDF generation, etc.) |
-| Claude Code CLI | The skills and agents are loaded and invoked through Claude Code |
+| Claude Code or Codex | The skills run inside one of these. Either is enough |
 | Git | Used by the installer to clone the repository |
 | Playwright (optional) | Enables screenshot capture; install separately after the main install |
 
@@ -19,7 +19,7 @@ npm install -g @anthropic-ai/claude-code
 
 ## Installation
 
-### macOS / Linux — one-liner
+### One-liner (macOS, Linux, Windows Git Bash)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sonorisai/geo-audit-and-fix/main/install.sh | bash
@@ -38,10 +38,6 @@ cd geo-audit-and-fix
 PowerShell and Command Prompt are not supported. You must use [Git Bash](https://git-scm.com/downloads) (included with Git for Windows).
 
 ```bash
-# One-liner (run from Git Bash)
-curl -fsSL https://raw.githubusercontent.com/sonorisai/geo-audit-and-fix/main/install-win.sh | bash
-
-# Manual
 git clone https://github.com/sonorisai/geo-audit-and-fix.git
 cd geo-audit-and-fix
 ./install-win.sh
@@ -52,9 +48,11 @@ Right-click the cloned folder and choose "Open Git Bash here", or navigate to it
 ### What the installer does
 
 - Copies the `geo` orchestrator skill to `~/.claude/skills/geo/`
-- Copies 13 sub-skills to `~/.claude/skills/geo-*/`
+- Copies the sub-skills to `~/.claude/skills/geo-*/`
 - Copies 5 subagent definitions to `~/.claude/agents/`
-- Installs Python dependencies via `pip install --user`
+- For Codex, puts the same skills in `~/.agents/skills/`. Choose with `--target claude`, `--target codex` or `--target both`; with none, it sets up whichever it finds
+- Installs Python dependencies into a private environment inside the `geo` folder
+- Stops, changing nothing, if it finds a `geo` skill it did not install (`--force` replaces it)
 - Optionally installs the Playwright Chromium browser for screenshots
 
 ---
@@ -97,11 +95,31 @@ Returns a high-level GEO visibility score and the top issues. Good for a first l
 
 Launches 5 parallel subagents covering AI visibility, platform optimization, technical SEO, content quality, and structured data. Produces a prioritized action plan with a composite GEO score (0–100).
 
-The full audit takes several minutes depending on the site. See [scoring-methodology.md](scoring-methodology.md) for how the score is calculated and [commands-reference.md](commands-reference.md) for all available commands.
+When it finishes, the folder holds the PDF for the client and `GEO-FIX-FILE.md`. The first run asks for the business name to print on the report.
+
+### Then fix what it found
+
+```
+/geo-fix
+```
+
+Run it in the same folder. It takes one item at a time and keeps a log, so you can stop and carry on later. In Codex, type `$geo` and `$geo-fix`.
+
+The full audit takes a while, depending on the site. See [scoring-methodology.md](scoring-methodology.md) for how the score is calculated and [commands-reference.md](commands-reference.md) for all available commands.
 
 ---
 
 ## Troubleshooting
+
+**Start here:** run the setup check. It says in plain words what is missing. (For Codex, write `~/.agents` in place of `~/.claude`, both times.)
+
+```bash
+# Mac and Linux
+~/.claude/skills/geo/.venv/bin/python3 ~/.claude/skills/geo/scripts/geo_doctor.py
+
+# Windows (Git Bash)
+~/.claude/skills/geo/.venv/Scripts/python.exe ~/.claude/skills/geo/scripts/geo_doctor.py
+```
 
 **Python not found during install**
 - Symptom: installer exits with `Python 3.10+ is required but not found`
@@ -139,10 +157,7 @@ The full audit takes several minutes depending on the site. See [scoring-methodo
 **Python dependencies failed during install**
 - Symptom: installer prints `Some Python dependencies failed to install`
 - Cause: pip error (network, permissions, or virtualenv conflict)
-- Fix: run manually from the cloned repo or from `~/.claude/skills/geo/`:
-  ```bash
-  python3 -m pip install --user -r requirements.txt
-  ```
+- Fix: run the installer again. On Debian or Ubuntu, first install the venv package it names (`python3-venv`)
 
 ---
 
@@ -156,13 +171,7 @@ Run from the cloned repository directory:
 ./uninstall.sh
 ```
 
-This removes `~/.claude/skills/geo/`, all `~/.claude/skills/geo-*/` sub-skills, and all `~/.claude/agents/geo-*.md` agent files. Python packages are not removed.
-
-### Manual
-
-```bash
-rm -rf ~/.claude/skills/geo ~/.claude/skills/geo-* ~/.claude/agents/geo-*.md
-```
+This removes only what the installer put there, including the private Python environment. Files you added stay.
 
 ### Runtime data
 

@@ -1,6 +1,6 @@
 # GEO-SEO Claude Code Skill — Documentation
 
-`geo-seo-claude` is a Claude Code skill bundle that runs GEO (Generative Engine Optimization) and SEO audits against a website. It orchestrates 13 sub-skills, 5 parallel subagents, and a set of Python utilities to produce a composite GEO Score (0–100) and a prioritized action plan.
+`geo-seo-claude` is a Claude Code skill bundle that runs GEO (Generative Engine Optimization) and SEO audits against a website. It orchestrates a set of sub-skills, 5 parallel subagents, and Python utilities to produce a composite GEO Score (0–100), a client-ready PDF, and a fix file that `/geo-fix` works through. It also installs into Codex, where commands start with `$geo`.
 
 If you are new here, start with **Getting Started**. If you are contributing, skim **Architecture** and **Skills & Agents** first.
 

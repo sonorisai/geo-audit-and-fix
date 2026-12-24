@@ -12,7 +12,7 @@ description: >
 allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 ---
 
-# GEO-SEO Analysis Tool — Claude Code Skill (February 2026)
+# GEO-SEO Analysis Tool
 
 > **Philosophy:** GEO-first, SEO-supported. AI search is eating traditional search.
 > This tool optimizes for where traffic is going, not where it was.
@@ -21,9 +21,14 @@ allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 
 ## Quick Reference
 
+Start a command with `/geo` in Claude Code. In Codex, start it with `$geo`. Everything after that is the same.
+
+**A full audit ends with two things:** a PDF report for the client and a fix file (`GEO-FIX-FILE.md`). The next step is `/geo-fix`, which works through the fix file.
+
 | Command | What It Does |
 |---------|-------------|
 | `/geo audit <url>` | Full GEO + SEO audit with parallel subagents |
+| `/geo fix` | Work through the fixes from the last audit in this folder (the `geo-fix` skill) |
 | `/geo page <url>` | Deep single-page GEO analysis |
 | `/geo citability <url>` | Score content for AI citation readiness |
 | `/geo crawlers <url>` | Check AI crawler access (robots.txt analysis) |
@@ -40,6 +45,14 @@ allowed-tools: Read, Grep, Glob, Bash, WebFetch, Write
 | `/geo proposal <domain>` | Auto-generate client proposal from audit data |
 | `/geo compare <domain>` | Monthly delta report: show score improvements to client |
 | `/geo update` | Pull latest GEO skill updates from upstream |
+
+---
+
+## Running the Helper Scripts
+
+Commands in these skills run Python scripts that were installed with them. The first part of each command is the Python to use and the second is the script; run them exactly as written. In Windows PowerShell, put `&` in front when the first part is in quotes. If a script is missing or will not start, run `python3 ~/.claude/skills/geo/scripts/geo_doctor.py`, which says in plain words what is wrong.
+
+**If your own safety settings stop a command.** These scripts read websites, so they need the internet, and they need the Python that was installed with them. A tool that runs commands in a sandbox may refuse one or both: "Access is denied", "Unable to create process", "Operation not permitted", or a connection that fails at once. That says nothing about the website. Ask for permission to run that same command outside the sandbox, and tell the user why. If permission is refused, stop and say so. Never score a site you could not read, and never swap in a different way of measuring without saying it in the report.
 
 ---
 
@@ -84,7 +97,10 @@ Launch these 5 subagents simultaneously:
 1. Collect all subagent reports
 2. Calculate composite GEO Score (0-100)
 3. Generate prioritized action plan
-4. Output client-ready report
+4. Write `GEO-AUDIT-REPORT.md`
+
+**Phase 4: Outputs (Sequential)**
+Write and check `GEO-AUDIT-DATA.json`, then build the fix file and the PDF from it. Follow Phase 4 in `~/.claude/skills/geo-audit/SKILL.md`. The audit is not finished until these exist.
 
 ### Scoring Methodology
 
@@ -116,7 +132,7 @@ Adjust recommendations based on detected type. Local businesses need LocalBusine
 
 ---
 
-## Sub-Skills (14 Specialized Components)
+## Sub-Skills (16 Specialized Components)
 
 | # | Skill | Directory | Purpose |
 |---|-------|-----------|---------|
@@ -134,6 +150,8 @@ Adjust recommendations based on detected type. Local businesses need LocalBusine
 | 12 | geo-proposal | `skills/geo-proposal/` | Auto-generate client proposals from audit data |
 | 13 | geo-compare | `skills/geo-compare/` | Monthly delta tracking and progress reports |
 | 14 | geo-update | `skills/geo-update/` | Pull latest updates from upstream repository |
+| 15 | geo-report-pdf | `skills/geo-report-pdf/` | Client-ready PDF report |
+| 16 | geo-fix | `skills/geo-fix/` | Work through the fixes after an audit |
 
 ---
 
@@ -155,7 +173,8 @@ All commands generate structured output:
 
 | Command | Output File |
 |---------|------------|
-| `/geo audit` | `GEO-AUDIT-REPORT.md` |
+| `/geo audit` | `GEO-AUDIT-REPORT.md`, `GEO-AUDIT-DATA.json`, `GEO-FIX-FILE.md`, `GEO-REPORT-<brand>-<date>.pdf` |
+| `/geo fix` | Changes to the site, drafts, and the progress log in `GEO-FIX-FILE.md` |
 | `/geo page` | `GEO-PAGE-ANALYSIS.md` |
 | `/geo citability` | `GEO-CITABILITY-SCORE.md` |
 | `/geo crawlers` | `GEO-CRAWLER-ACCESS.md` |
@@ -176,7 +195,11 @@ All commands generate structured output:
 
 ## PDF Report Generation
 
-The `/geo report-pdf <url>` command converts `GEO-AUDIT-REPORT.md` into a styled, client-ready PDF.
+A full audit already makes the PDF. The `/geo report-pdf` command makes it again, or makes one from an older audit. Follow the `geo-report-pdf` skill (`~/.claude/skills/geo-report-pdf/SKILL.md`): it draws the report with Python and needs no other program.
+
+### The older HTML route (optional)
+
+The rest of this section describes the original way of making a PDF, from `GEO-AUDIT-REPORT.md` with pandoc and Chrome on a Mac. Use it only when the user asks for it.
 
 ### Requirements
 - **pandoc** — `brew install pandoc`

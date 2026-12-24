@@ -1,6 +1,6 @@
 # Commands Reference
 
-This file documents every command in the `geo-seo-claude` skill bundle. Commands are invoked inside Claude Code using the `/geo` prefix. The main skill at `geo/SKILL.md` acts as a router: it reads the first argument after `/geo` and delegates to the matching sub-skill under `skills/`. All commands accept a URL as their primary argument; CRM commands operate on domain names or prospect IDs instead. Every command that produces a score references the weighting model described in [scoring-methodology.md](scoring-methodology.md). The parallel subagent architecture used by `/geo audit` is described in [architecture.md](architecture.md).
+This file documents every command in the `geo-seo-claude` skill bundle. Commands are invoked inside Claude Code using the `/geo` prefix, or inside Codex using `$geo`. The main skill at `geo/SKILL.md` acts as a router: it reads the first argument after `/geo` and delegates to the matching sub-skill under `skills/`. All commands accept a URL as their primary argument; CRM commands operate on domain names or prospect IDs instead. Every command that produces a score references the weighting model described in [scoring-methodology.md](scoring-methodology.md). The parallel subagent architecture used by `/geo audit` is described in [architecture.md](architecture.md).
 
 ---
 
@@ -10,7 +10,8 @@ This file documents every command in the `geo-seo-claude` skill bundle. Commands
 
 | Command | Description |
 |---------|-------------|
-| `/geo audit <url>` | Full GEO + SEO audit with parallel subagents |
+| `/geo audit <url>` | Full GEO + SEO audit with parallel subagents. Ends with a PDF report and a fix file |
+| `/geo-fix` | Work through the fixes from the last audit |
 | `/geo quick <url>` | 60-second GEO visibility snapshot |
 | `/geo citability <url>` | Score a single page for AI citation readiness |
 | `/geo crawlers <url>` | Check AI crawler access via robots.txt and meta tags |
@@ -58,6 +59,7 @@ Performs a comprehensive GEO + SEO audit of a website using five parallel subage
 - Phase 1 (sequential): fetches the homepage, detects business type (SaaS, Local, E-commerce, Publisher, Agency), and crawls up to 50 pages from the sitemap or internal links.
 - Phase 2 (parallel): delegates to five specialized subagents simultaneously — AI visibility, platform analysis, technical SEO, content E-E-A-T, and schema markup. See [architecture.md](architecture.md) for the subagent flow.
 - Phase 3 (sequential): aggregates subagent scores into a weighted composite GEO Score (0–100). See [scoring-methodology.md](scoring-methodology.md) for the weighting formula.
+- Phase 4 (sequential): writes one data file, checks it, and builds the PDF report and the fix file from it.
 - Classifies every issue by severity: Critical, High, Medium, or Low.
 - Produces a 30-day action plan with weekly themes.
 
@@ -71,9 +73,45 @@ Performs a comprehensive GEO + SEO audit of a website using five parallel subage
 
 Writes `GEO-AUDIT-REPORT.md` to the working directory. Contains: executive summary, score breakdown table, per-category deep dives, issue list by severity, quick wins, and a week-by-week 30-day action plan. Inline summary is also printed to the terminal.
 
+Also writes:
+
+- `GEO-AUDIT-DATA.json` — the record of the audit. The format is described in `skills/geo-audit/DATA-FORMAT.md`.
+- `GEO-REPORT-<brand>-<date>.pdf` — the client report. The first run asks for the business name to print on it.
+- `GEO-FIX-FILE.md` — every problem with its steps and its check. Used by `/geo-fix`.
+
+Running the audit again in the same folder moves the earlier files into `history/` and makes a progress report that compares the two.
+
 **When to use it**
 
 Run this first for any new client or site; it is the entry point for all other analysis.
+
+---
+
+## /geo-fix
+
+Works through the fix file from the last audit, one item at a time.
+
+**Usage**
+
+```
+/geo-fix
+```
+
+In Codex: `$geo-fix`. Run it in the folder that holds the audit's files.
+
+**What it does**
+
+- Finds `GEO-AUDIT-DATA.json` and makes sure `GEO-FIX-FILE.md` is up to date.
+- Asks where changes to the site can be made: a folder with the code, an admin login, or neither.
+- Fixes what it can and checks each fix, drafts what the owner must approve, and lists what only the owner can do.
+- Records every result in the fix file's progress log, so the work can stop and resume.
+- Copies the results back into `GEO-AUDIT-DATA.json` at the end.
+
+`GEO-FIX-FILE.md` also works without this skill. In any coding assistant that can read and change files, say "Read GEO-FIX-FILE.md and follow it."
+
+**When to use it**
+
+After `/geo audit`, once the client has agreed to the work.
 
 ---
 
@@ -430,11 +468,10 @@ Converts GEO audit data into a professionally formatted PDF with charts, score g
 
 **What it does**
 
-- Checks the working directory for existing `GEO-CLIENT-REPORT.md` or `GEO-AUDIT-REPORT.md`; if none are found, runs a full audit first.
-- Parses the Markdown report to extract scores, platform readiness numbers, crawler status, findings, and action items.
-- Assembles the data into the JSON schema expected by the PDF generation script.
-- Calls `python3 ~/.claude/skills/geo/scripts/generate_pdf_report.py` (requires `pip install reportlab`).
-- The PDF uses US Letter size with a navy/blue/coral color palette; score gauges use traffic-light colors (green 80+, blue 60–79, yellow 40–59, red below 40).
+- Uses `GEO-AUDIT-DATA.json` when it is in the folder: `build_report_payload.py` turns it into the input the PDF script reads.
+- For an older audit with no data file, reads `GEO-AUDIT-REPORT.md` and builds that input by hand.
+- Calls `generate_geo_report.py`, which draws the PDF with ReportLab. No other program is needed.
+- Colors follow the score: green 80+, teal 60–79, amber 40–59, red below 40.
 
 **Inputs**
 
@@ -444,7 +481,7 @@ Converts GEO audit data into a professionally formatted PDF with charts, score g
 
 **Output**
 
-Writes `GEO-REPORT-<brand>.pdf` to the working directory. The PDF contains: cover page with score gauge, executive summary, score breakdown bar chart, AI platform readiness horizontal bar chart, crawler access color-coded table, key findings by severity, prioritized action plan, and a methodology/glossary appendix. File path and size are reported on completion.
+Writes the PDF to the working directory. It contains: a cover page, executive summary, score gauge and category bars, quick wins, key findings by severity, AI platform readiness, crawler access table, 30-day action plan, recommended fixes when supplied, and a methodology and glossary appendix.
 
 **When to use it**
 

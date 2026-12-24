@@ -1,6 +1,6 @@
 # Skills, Agents, Scripts, and Schemas
 
-This reference describes every moving part in the `geo-seo-claude` skill bundle. The bundle optimizes websites for Generative Engine Optimization (GEO) — making content discoverable and citable by AI search platforms (ChatGPT, Perplexity, Google AI Overviews, Gemini, Bing Copilot) — while maintaining traditional SEO foundations. It is structured as one orchestrator skill, 14 sub-skills, 5 parallel subagents, 6 Python helper scripts, and 6 JSON-LD schema templates.
+This reference describes every moving part in the `geo-seo-claude` skill bundle. The bundle optimizes websites for Generative Engine Optimization (GEO) — making content discoverable and citable by AI search platforms (ChatGPT, Perplexity, Google AI Overviews, Gemini, Bing Copilot) — while maintaining traditional SEO foundations. It is structured as one orchestrator skill, 16 sub-skills, 5 parallel subagents, a set of Python helper scripts, and 6 JSON-LD schema templates.
 
 See [commands-reference.md](commands-reference.md) for the full slash-command reference and [architecture.md](architecture.md) for how the parallel subagent flow works during a full audit.
 
@@ -8,7 +8,7 @@ See [commands-reference.md](commands-reference.md) for the full slash-command re
 
 ## Orchestrator
 
-- **geo** (`geo/SKILL.md`) — Entry point for all GEO commands. Detects business type, dispatches sub-skills for individual commands, and coordinates the three-phase full-audit flow: discovery, parallel subagent delegation, and score synthesis. Produces a composite GEO Score (0–100) weighted across six categories.
+- **geo** (`geo/SKILL.md`) — Entry point for all GEO commands. Detects business type, dispatches sub-skills for individual commands, and coordinates the four-phase full-audit flow: discovery, parallel subagent delegation, score synthesis, and building the data file, PDF and fix file. Produces a composite GEO Score (0–100) weighted across six categories.
 
 ---
 
@@ -20,7 +20,7 @@ See [commands-reference.md](commands-reference.md) for the full slash-command re
 
 **Inputs:** A URL. Optionally, pre-crawled page data.
 
-**Outputs:** `GEO-AUDIT-REPORT.md` — composite score, per-category breakdown, issue severity list (Critical / High / Medium / Low), 30-day action plan, and an appendix of pages analyzed.
+**Outputs:** `GEO-AUDIT-REPORT.md` — composite score, per-category breakdown, issue severity list (Critical / High / Medium / Low), 30-day action plan, and an appendix of pages analyzed. `GEO-AUDIT-DATA.json` — the record of the audit, from which the PDF report and `GEO-FIX-FILE.md` are built.
 
 **Scoring weights:**
 - AI Citability 25%, Brand Authority 20%, Content E-E-A-T 20%, Technical GEO 15%, Structured Data 10%, Platform Optimization 10%
@@ -28,6 +28,18 @@ See [commands-reference.md](commands-reference.md) for the full slash-command re
 **Dependencies:** Delegates to all five subagents (`geo-ai-visibility`, `geo-platform-analysis`, `geo-technical`, `geo-content`, `geo-schema`).
 
 See [commands-reference.md](commands-reference.md) for `/geo audit`.
+
+---
+
+### geo-fix
+
+**Purpose:** Works through the fixes after an audit: applies what can be changed and checked, drafts what the owner must approve, and lists what only the owner can do.
+
+**Inputs:** `GEO-AUDIT-DATA.json` and `GEO-FIX-FILE.md` from an audit, and the user's answer about where the site can be changed.
+
+**Outputs:** Changes to the site, drafts, and the progress log in the fix file, copied back into the data file.
+
+**Dependencies:** `scripts/build_fix_file.py`. The working instructions are in the fix file itself, so it also works without this skill.
 
 ---
 
@@ -176,7 +188,7 @@ See [commands-reference.md](commands-reference.md) for `/geo report`.
 
 **Outputs:** `GEO-REPORT-[brand].pdf` — cover page with score gauge, score breakdown with bar chart, AI platform readiness chart, crawler access table (green/red coded), findings by severity, action plan, and methodology appendix.
 
-**Dependencies:** `scripts/generate_pdf_report.py` (requires `pip install reportlab`).
+**Dependencies:** `scripts/build_report_payload.py` and `scripts/generate_geo_report.py` (uses `reportlab` and `Pillow`).
 
 See [commands-reference.md](commands-reference.md) for `/geo report-pdf`.
 
@@ -316,7 +328,11 @@ These five agents run simultaneously during a `/geo audit` to reduce total runti
 | `scripts/citability_scorer.py` | Scores individual text passages for AI citation readiness using five weighted dimensions (answer quality, self-containment, structure, statistical density, uniqueness). Provides `score_passage()` as a callable function. | geo-citability |
 | `scripts/brand_scanner.py` | Checks brand presence across AI-cited platforms (YouTube, Reddit, Wikipedia, LinkedIn). Provides per-platform check functions and instructions for WebFetch-based verification. Requires `requests` and `beautifulsoup4`. | geo-brand-mentions |
 | `scripts/llmstxt_generator.py` | Validates an existing `llms.txt` against the spec (H1 title, blockquote description, H2 sections, absolute URLs, descriptions) and generates a new file from site crawl data. | geo-llmstxt |
-| `scripts/generate_pdf_report.py` | Generates a multi-page PDF from a JSON audit data file using ReportLab. Renders score gauges, bar charts, color-coded tables, and an action plan. Accepts the JSON file path as a CLI argument or via stdin. Requires `reportlab`. | geo-report-pdf |
+| `scripts/generate_geo_report.py` | Draws the multi-page PDF with ReportLab from the input `build_report_payload.py` makes. Accepts the JSON file path as an argument or via stdin. | geo-audit, geo-report-pdf |
+| `scripts/validate_audit_data.py` | Checks `GEO-AUDIT-DATA.json` and prints each problem in plain words. | geo-audit |
+| `scripts/build_report_payload.py` | Turns the data file into the PDF script's input, with a true scope sentence and closing line. | geo-audit, geo-report-pdf |
+| `scripts/build_fix_file.py` | Turns the data file into `GEO-FIX-FILE.md`, and reads its progress log back. | geo-audit, geo-fix |
+| `scripts/geo_doctor.py` | Checks an installed copy and says what is missing. | Any |
 | `scripts/crm_dashboard.py` | Renders a rich terminal dashboard for the prospect CRM. Reads `~/.geo-prospects/prospects.json` and displays pipeline stages, MRR, and prospect detail views. Requires `rich`. | geo-prospect |
 
 ---

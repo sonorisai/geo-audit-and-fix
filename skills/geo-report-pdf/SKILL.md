@@ -92,8 +92,7 @@ The quickest setup is to copy it to `brand.json` in that same folder and change
 
 For one brand on every report, use `~/.claude/skills/geo/brand.json`.
 For a different brand on one client, put a `brand.json` next to that client's
-payload. Uninstalling the skills deletes `~/.claude/skills/geo/`, so keep a copy
-of your brand file and logo somewhere else too.
+payload. Updating and uninstalling both leave your `brand.json` where it is.
 
 You can also skip the file and put `"prepared_by"` (and `"preparer_logo_path"`)
 in the payload. **A value in the payload always wins over the brand file.**
@@ -113,6 +112,16 @@ Look for a `brand.json` in the places listed above, or a `prepared_by` you plan 
 put in the payload. If neither exists, do the first-run setup above.
 
 ### Step 3: Build the payload
+
+**If `GEO-AUDIT-DATA.json` is in the folder, let the script build it.** This is the normal route, because the PDF and the fix file then come from the same record. It also writes the scope sentence and the closing line from how each finding was really checked:
+
+```bash
+python3 ~/.claude/skills/geo/scripts/build_report_payload.py GEO-AUDIT-DATA.json -o pdf-input.json
+```
+
+For a progress report add `--baseline <the earlier period's data file>`. Then go to Step 4. If a number or a finding is wrong, correct the data file and build again. Do not edit `pdf-input.json` by hand.
+
+**With no data file** (an audit made before the data file existed), build the payload by hand:
 
 Read the audit and write `pdf-input.json` (any name works) next to it. Use the
 schema below. Follow these rules:
@@ -144,8 +153,7 @@ With a brand file somewhere the lookup does not reach:
 python3 ~/.claude/skills/geo/scripts/generate_geo_report.py pdf-input.json GEO-REPORT.pdf --brand /path/to/brand.json
 ```
 
-On Windows, use `py` or `python` in place of `python3`. The payload can also be
-`-` to read it from standard input. If the output name is left out, the file is
+The payload can also be `-` to read it from standard input. If the output name is left out, the file is
 called `GEO-REPORT.pdf`.
 
 Read everything the command prints. Warnings go to the error stream and start
@@ -174,13 +182,13 @@ faults. A box can sit in the wrong place, a logo can be missing, or a label can 
 painted over, while the extracted text reads perfectly.
 
 ```python
-import fitz  # PyMuPDF
-doc = fitz.open("GEO-REPORT.pdf")
+import pymupdf
+doc = pymupdf.open("GEO-REPORT.pdf")
 for i, page in enumerate(doc, 1):
     page.get_pixmap(dpi=110).save(f"page-{i:02d}.png")
 ```
 
-PyMuPDF is in `requirements.txt`. If `import fitz` fails, run
+PyMuPDF is in `requirements.txt`. If `import pymupdf` fails, run
 `pip install -r requirements.txt`. Open each image. Check the cover first: both logos, the score, the band sentence.
 Never tell the user a report is ready if you have not looked at it.
 
@@ -284,13 +292,14 @@ Score colours and bands: 80 and up Excellent (green), 60-79 Good (teal),
 | Key | Type | Required | What it draws |
 |---|---|---|---|
 | `executive_summary` | string | yes | Page 01 paragraph. |
-| `findings` | list of `{severity, title, description}` | yes | Page 04. `severity`: `critical` (red, CRITICAL), `high` (amber, WARNING), `medium` (teal, NOTE), `low` or `pass` (green, PASS). Critical ones are counted as "Critical Issues" and high ones as "Warnings" on page 01. Note that `low` prints as PASS. |
+| `findings` | list of `{severity, title, description}` | yes | Page 04. `severity`: `critical` (red, CRITICAL), `high` (amber, WARNING), `medium` (teal, NOTE), `low` or `pass` (green, PASS). Critical ones are counted as "Critical Issues" and high ones as "Warnings" on page 01. Note that `low` prints as PASS, so never send a problem as `low`: `build_report_payload.py` sends it as `medium`. |
 | `quick_wins` | list of strings (or `{action}`) | yes | Page 03 shows the first five. Also used in the action plan when there is no `week_plan`. |
 | `medium_term` | list of strings (or `{action}`) | no | Action plan, when there is no `week_plan`. Counted in "Action Items". |
 | `strategic` | list of strings (or `{action}`) | no | Action plan, when there is no `week_plan`. Counted in "Action Items". |
 | `week_plan` | object `{week title: [items]}` | no | Replaces the three lists on page 07 with one heading per week. |
 | `recommended_fixes` | list of `{title, description, impact}` | no | Adds page 08. `impact`: `High` (green), `Medium` (amber), `Low` (grey). Without it, the methodology page is numbered 08. |
 | `cover_callout` | `{headline, body, accent}` | no | A highlighted box under the score on the cover. Only drawn when `headline` is set. `body` and `accent` (hex) are optional. |
+| `score_statement`, `platforms_statement`, `crawlers_statement` | string | no | Replace the sentence under the score and the opening lines of pages 05 and 06. `build_report_payload.py` always sets them, because the defaults claim more than an audit can measure. |
 | `scope_statement` | string | no, but see the warning above | Replaces the sentence after "Scope:" on the methodology page. Printed as written. Left out, the default says all findings were measured directly. |
 | `evidence_statement` | string | no, but see the warning above | Replaces the closing line on the last page. Printed as written. Left out, the default says every finding was measured directly against the live site. |
 
@@ -333,8 +342,9 @@ misleading number:
   because the way it is measured was fixed (a detector that missed something, a
   page that was read wrongly), say it is a correction. Do not present it as an
   improvement the client made.
-- The cover line always reads "Up from ..." and shows the change in red when it is
-  negative. If the score went down, mention it plainly in the summary.
+- The cover line reads "Up from ...", "Down from ..." or "Unchanged from ...", by the
+  direction of the change, and a fall is shown in red. If the score went down, mention
+  it plainly in the summary.
 
 ---
 

@@ -158,6 +158,12 @@ def _stale_fix_file(data_path, record):
     return None if without_log(geo_data.read_text(path)) == now else path
 
 
+def report_name(audit):
+    """The PDF's file name: the business that was audited, never whoever prepared the report."""
+    brand = re.sub(r"[^\w]+", "-", audit["brand_name"].replace("/", "").replace("'", "")).strip("-_")
+    return "GEO-REPORT-%s-%s.pdf" % (brand or "site", audit["date"])
+
+
 def main(argv=None):
     geo_data.safe_output()
     parser = argparse.ArgumentParser(description="Make the PDF report's input.")
@@ -198,6 +204,7 @@ def main(argv=None):
         return 2
     print("Wrote %s: %d findings, score %d." % (output, len(data["findings"]),
                                                 data["scores"]["overall"]))
+    print("Name the PDF: %s" % report_name(data["audit"]))
     return 0
 
 

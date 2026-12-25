@@ -128,7 +128,34 @@ class OneRecordTwoOutputs(Base):
                     self.assertFalse(os.path.exists(self.fix_path))
 
 
+class RulesInTheFixFile(Base):
+
+    def test_it_forbids_closing_programs_by_name(self):
+        text = self.fix_file(load("sample-audit-data.json"))
+        rule = [line for line in text.splitlines() if line.startswith("11. **Stop only what you started.**")]
+        self.assertEqual(len(rule), 1)
+        for word in ("process id", "taskkill /IM", "killall", "pkill", "Stop-Process -Name"):
+            self.assertIn(word, rule[0])
+
+    def test_it_asks_for_a_look_in_a_real_browser(self):
+        text = self.fix_file(load("sample-audit-data.json"))
+        rule = [line for line in text.splitlines() if line.startswith("12. **Check what a visitor sees")]
+        self.assertEqual(len(rule), 1)
+        for word in ("real browser", "folded shut", "rule 6", "not looked at in a browser"):
+            self.assertIn(word, rule[0])
+
+
 class Payload(Base):
+
+    def test_the_pdf_is_named_after_the_audited_business(self):
+        data = load("sample-audit-data.json")
+        data["audit"]["brand_name"], data["audit"]["date"] = "Example Bakery 24/7", "2026-01-15"
+        self.save(data)
+        self.write(os.path.join(self.tmp, "brand.json"), '{"name": "Preparer Studio"}')
+        code, said = run(build_report_payload.main, [self.data_path, "-o", self.payload_path])
+        self.assertEqual(code, 0, said)
+        self.assertIn("Name the PDF: GEO-REPORT-Example-Bakery-247-2026-01-15.pdf", said)
+        self.assertNotIn("Preparer", said)
 
     def test_fixed_sentences_do_not_claim_more_than_was_measured(self):
         payload = self.payload(load("realistic-audit-data.json"))
@@ -417,7 +444,7 @@ class FixFile(Base):
     def test_rules(self):
         text = self.fix_file(load("sample-audit-data.json"))
         rules = text.split("## Site and access")[0]
-        self.assertEqual(re.findall(r"(?m)^(\d+)\. ", rules), [str(n) for n in range(1, 11)])
+        self.assertEqual(re.findall(r"(?m)^(\d+)\. ", rules), [str(n) for n in range(1, 13)])
         for phrase in ("backup", "Never invent a fact", "password", "did-not-work",
                        "Never weaken security", "| <status> |", "nothing to do with"):
             self.assertIn(phrase, rules)

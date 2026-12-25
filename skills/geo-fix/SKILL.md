@@ -65,6 +65,9 @@ Open `GEO-FIX-FILE.md`, read it from "Read this first", and do what it says, one
 at a time, writing each result into its progress log as you go. Tell the user in one
 plain sentence what each item is before you start it and what the check showed after.
 
+If you start a preview server, stop only that one, by its process id. Never close programs by
+name: that would also close the user's own.
+
 The user can stop at any point. Next time, read the progress log and carry on from the
 first item that has no line in it.
 

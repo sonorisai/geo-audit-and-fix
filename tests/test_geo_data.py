@@ -9,6 +9,7 @@ Standard library only. No network.
 """
 
 import contextlib
+import datetime
 import copy
 import io
 import json
@@ -437,6 +438,15 @@ class Command(unittest.TestCase):
         self.assertIn("should be 41", said)
         code, said = run(validate_audit_data.main, [])
         self.assertEqual(code, 2)
+
+    def test_a_date_after_today_is_refused_where_the_file_is_made(self):
+        data, today = load("sample-audit-data.json"), datetime.date.today()
+        for days, expected in ((0, 0), (1, 1)):
+            data["audit"]["date"] = (today + datetime.timedelta(days)).isoformat()
+            code, said = run(validate_audit_data.main,
+                             [self.write("dated.json", json.dumps(data))])
+            self.assertEqual(code, expected, said)
+        self.assertIn("this computer's clock", said)
 
     def test_unreadable_files_get_one_plain_line(self):
         cases = {

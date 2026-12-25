@@ -63,14 +63,14 @@ When it finishes, the folder holds:
 
 | | Full audit | Working through the fixes |
 |---|---|---|
-| Claude Code (Sonnet) | 2 to 6 minutes, about $0.50 to $0.90 of usage at API prices | 15 minutes, about $0.60 |
+| Claude Code (Sonnet) | 4 to 8 minutes, about $1.35 to $1.95 of usage at API prices | 9 to 15 minutes, about $0.60 |
 | Codex | 5 to 12 minutes | 13 minutes |
 
 These times do not include waiting for you to answer its questions.
 
 To try something small first, use `/geo quick https://example.com`.
 
-**Scores are estimates.** An AI model does part of the scoring, so two audits of the same page can differ. We audited one unchanged site several times: Claude Code gave it 27 to 34, and Codex gave it 33 to 44 (33 to 34 after we tightened the scoring rules). For the before and the after, use the same assistant and the same folder: a repeat audit starts from the earlier scores and has to give a reason for each change. The proof of a fix is its own check in the fix file, not the score.
+**Scores are estimates.** An AI model does part of the scoring, so two audits of the same page can differ. We audited one unchanged site several times: Claude Code gave it 22 to 34, and Codex gave it 33 to 44 (33 to 34 after we tightened the scoring rules). For the before and the after, use the same assistant and the same folder: a repeat audit starts from the earlier scores and has to give a reason for each change. The proof of a fix is its own check in the fix file, not the score.
 
 **Your assistant will ask before it runs things.** The audit reads websites and runs the scripts you just installed, so Claude Code or Codex will ask you to allow that. Say yes to commands that start with the toolkit's own Python (the path has `skills/geo/.venv` in it). On Windows, Codex may first report "Access is denied" and then ask; that is its safety sandbox, not a fault. The first time, Windows itself may ask for administrator permission so that Codex can set that sandbox up.
 

@@ -10,6 +10,7 @@ Exit code: 0 the file is sound, 1 it has problems, 2 it could not be read.
 """
 
 import argparse
+import datetime
 import sys
 
 import geo_data
@@ -28,6 +29,11 @@ def main(argv=None):
         if args.baseline:
             data, problems = geo_data.with_baseline(data, geo_data.load_data(args.baseline))
         problems = problems + geo_data.validate(data, check_carried=not problems)
+        # Checked here only, where the file is made: elsewhere it may already be tomorrow.
+        today, date = datetime.date.today().isoformat(), data.get("audit", {}).get("date") if isinstance(data.get("audit"), dict) else None
+        if geo_data.is_date(date) and date > today:
+            problems.append("audit: date is %s, but this computer's clock says %s. Use the "
+                            "computer's date." % (date, today))
     except geo_data.DataFileError as exc:
         print(exc, file=sys.stderr)
         return 2

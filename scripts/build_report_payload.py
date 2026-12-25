@@ -15,6 +15,8 @@ import argparse
 import os
 import re
 import sys
+import unicodedata
+import urllib.parse
 
 import build_fix_file
 import geo_data
@@ -159,9 +161,18 @@ def _stale_fix_file(data_path, record):
 
 
 def report_name(audit):
-    """The PDF's file name: the business that was audited, never whoever prepared the report."""
-    brand = re.sub(r"[^\w]+", "-", audit["brand_name"].replace("/", "").replace("'", "")).strip("-_")
-    return "GEO-REPORT-%s-%s.pdf" % (brand or "site", audit["date"])
+    """The PDF's file name: the business that was audited, never whoever prepared the report.
+    Plain letters only, so that every computer and terminal can show and use it. A name with none
+    of them gives way to the website's address."""
+    def plain(text):
+        text = unicodedata.normalize("NFKD", text.replace("/", "").replace("'", ""))
+        text = text.encode("ascii", "ignore").decode("ascii")
+        return re.sub(r"[^A-Za-z0-9]+", "-", text)[:60].strip("-")
+    host = urllib.parse.urlsplit(audit["url"]).hostname or ""
+    name = plain(audit["brand_name"])
+    if not re.search("[A-Za-z]", name):
+        name = plain(host) or name
+    return "GEO-REPORT-%s-%s.pdf" % (name or "site", audit["date"])
 
 
 def main(argv=None):

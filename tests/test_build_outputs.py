@@ -141,7 +141,8 @@ class RulesInTheFixFile(Base):
         text = self.fix_file(load("sample-audit-data.json"))
         rule = [line for line in text.splitlines() if line.startswith("12. **Check what a visitor sees")]
         self.assertEqual(len(rule), 1)
-        for word in ("real browser", "folded shut", "rule 6", "not looked at in a browser"):
+        for word in ("real browser", "folded shut", "rule 6", "not looked at in a browser",
+                     "`waiting-on-owner`, never `fixed`"):
             self.assertIn(word, rule[0])
 
 
@@ -156,6 +157,14 @@ class Payload(Base):
         self.assertEqual(code, 0, said)
         self.assertIn("Name the PDF: GEO-REPORT-Example-Bakery-247-2026-01-15.pdf", said)
         self.assertNotIn("Preparer", said)
+
+    def test_the_pdf_name_works_on_every_computer(self):
+        for brand, expected in (("\u017babka", "Zabka"), ("Caf\u00e9 / Bar", "Cafe-Bar"),
+                                ("\u5bff\u53f8\u5c4b", "www-example-com"), ("!!!", "www-example-com"),
+                                ("..\\..\\evil", "evil"), ("x" * 300, "x" * 60)):
+            name = build_report_payload.report_name(
+                {"brand_name": brand, "url": "https://www.example.com/", "date": "2026-01-15"})
+            self.assertEqual(name, "GEO-REPORT-%s-2026-01-15.pdf" % expected)
 
     def test_fixed_sentences_do_not_claim_more_than_was_measured(self):
         payload = self.payload(load("realistic-audit-data.json"))

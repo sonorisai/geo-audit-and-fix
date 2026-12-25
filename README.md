@@ -63,7 +63,7 @@ When it finishes, the folder holds:
 
 | | Full audit | Working through the fixes |
 |---|---|---|
-| Claude Code (Sonnet) | 4 to 8 minutes, about $1.35 to $1.95 of usage at API prices | 9 to 15 minutes, about $0.60 |
+| Claude Code (Sonnet) | 4 to 8 minutes, about $1.35 to $1.95 of usage at API prices | 9 to 18 minutes, about $0.60 to $0.75 |
 | Codex | 5 to 12 minutes | 13 minutes |
 
 These times do not include waiting for you to answer its questions.

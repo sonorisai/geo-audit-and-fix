@@ -30,7 +30,9 @@ def main(argv=None):
             data, problems = geo_data.with_baseline(data, geo_data.load_data(args.baseline))
         problems = problems + geo_data.validate(data, check_carried=not problems)
         # Checked here only, where the file is made: elsewhere it may already be tomorrow.
-        today, date = datetime.date.today().isoformat(), data.get("audit", {}).get("date") if isinstance(data.get("audit"), dict) else None
+        today = datetime.date.today().isoformat()
+        audit = data.get("audit") if isinstance(data, dict) else None
+        date = audit.get("date") if isinstance(audit, dict) else None
         if geo_data.is_date(date) and date > today:
             problems.append("audit: date is %s, but this computer's clock says %s. Use the "
                             "computer's date." % (date, today))

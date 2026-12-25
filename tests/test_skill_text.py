@@ -145,5 +145,20 @@ class DataFormat(unittest.TestCase):
         self.assertEqual(len(listed), len(set(listed)))
 
 
+class RulesLearnedFromRealRuns(unittest.TestCase):
+    """Each of these sentences stops something that went wrong in a real run."""
+
+    def test_the_rules_are_still_there(self):
+        for name, words in {
+            "geo-audit/SKILL.md": ("start all five at once, every time", "stop it by its process id",
+                                   "Never close programs by name"),
+            "geo-fix/SKILL.md": ("by its process id", "Never close programs by"),
+            "geo-audit/DATA-FORMAT.md": ("from this computer's own clock",),
+        }.items():
+            text = read(REPO / "skills" / name)
+            for sentence in words:
+                self.assertIn(sentence, text, name)
+
+
 if __name__ == "__main__":
     unittest.main()

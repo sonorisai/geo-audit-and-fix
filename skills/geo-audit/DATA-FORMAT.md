@@ -64,7 +64,7 @@ data file, never the checker, and run it again until it reports no problems.
 | Field | What goes in it |
 |---|---|
 | `url` | The address you read. For a local copy or a test site that is the copy's own address, not the public one: the report says "the live site" only when it is true. |
-| `brand_name`, `date` | The business that was audited. Date as `YYYY-MM-DD`, from this computer's own clock: run `date +%F`. The date your assistant was given can be a day ahead in the evening. |
+| `brand_name`, `date` | The business that was audited. Date as `YYYY-MM-DD`, from this computer's own clock: run `python3 -c "import datetime; print(datetime.date.today())"`. The date your assistant was given can be a day ahead in the evening. |
 | `business_type` | From Phase 1. |
 | `pages_analyzed` | A whole number. |
 | `measurement_mode` | `raw-html`, `rendered` or `both`. |

@@ -441,12 +441,16 @@ class Command(unittest.TestCase):
 
     def test_a_date_after_today_is_refused_where_the_file_is_made(self):
         data, today = load("sample-audit-data.json"), datetime.date.today()
-        for days, expected in ((0, 0), (1, 1)):
+        for days, expected in ((-40, 0), (0, 0), (1, 1)):
             data["audit"]["date"] = (today + datetime.timedelta(days)).isoformat()
             code, said = run(validate_audit_data.main,
                              [self.write("dated.json", json.dumps(data))])
             self.assertEqual(code, expected, said)
         self.assertIn("this computer's clock", said)
+        for shape in ("[]", "7", '{"audit": []}'):       # still a list of problems, not a crash
+            code, said = run(validate_audit_data.main, [self.write("shape.json", shape)])
+            self.assertIn(code, (1, 2), said)
+            self.assertNotIn("Traceback", said)
 
     def test_unreadable_files_get_one_plain_line(self):
         cases = {
